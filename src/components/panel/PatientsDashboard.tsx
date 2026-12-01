@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { panelDesignTranslations } from "@/lib/i18n/panel-design-translations";
 import type { PatientItem } from "@/lib/types/patient";
 import { AdminShell } from "./AdminShell";
@@ -9,8 +10,6 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { langToLocale, panelTranslations } from "@/lib/i18n/panel-translations";
 import { normalizePatientsFromApi } from "@/lib/api-normalizers";
 import { getFollowupState } from "@/lib/patient-helpers";
-import { withLangPrefix } from "@/lib/i18n/routing";
-import { ShieldIcon } from "@/components/ui/icons";
 import { usePanelRuntime } from "./PanelRuntime";
 
 interface PatientsDashboardProps {
@@ -47,11 +46,13 @@ export function PatientsDashboard({
   pendingRequestsCount = 0,
 }: PatientsDashboardProps) {
   const { lang } = useLanguage();
-  const { request: fetch, demo, offline } = usePanelRuntime();
+  const { request: fetch } = usePanelRuntime();
   const t = panelTranslations[lang].patientsDashboard;
+  const crm = crmTranslations[lang];
   const copy = panelDesignTranslations[lang];
   const [patients, setPatients] = useState<PatientItem[]>(initialPatients);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [cohort, setCohort] = useState<CohortKey>("all");
   const [syncedAt, setSyncedAt] = useState<Date>(() => new Date());
   const isHydrated = useSyncExternalStore(
@@ -74,19 +75,23 @@ export function PatientsDashboard({
   const handleRefresh = useCallback(async () => {
     if (!databaseAvailable) return;
     setIsRefreshing(true);
+    setRefreshError(null);
     try {
       const response = await fetch("/api/patients");
-      if (response.ok) {
-        const data = (await response.json()) as { patients?: unknown };
-        setPatients(normalizePatientsFromApi(data.patients));
-        setSyncedAt(new Date());
+      const data = (await response.json().catch(() => ({}))) as { patients?: unknown; error?: string };
+      if (!response.ok) {
+        setRefreshError(data.error || crm.loadError);
+        return;
       }
+      setPatients(normalizePatientsFromApi(data.patients));
+      setSyncedAt(new Date());
     } catch (err) {
       console.error("Failed to refresh patients", err);
+      setRefreshError(crm.loadError);
     } finally {
       setIsRefreshing(false);
     }
-  }, [databaseAvailable, fetch]);
+  }, [crm.loadError, databaseAvailable, fetch]);
 
   useEffect(() => {
     if (!databaseAvailable) return;
@@ -144,9 +149,6 @@ export function PatientsDashboard({
     { key: "archived", label: copy.cohortArchived, hint: copy.cohortArchivedHint, count: counts.archived },
   ];
 
-  const normalizedRole = (userRole ?? "").trim().toLowerCase();
-  const canOpenOfflineVault = !demo && !offline && ["doctor", "mediator"].includes(normalizedRole);
-
   return (
     <AdminShell
       userEmail={userEmail}
@@ -183,31 +185,23 @@ export function PatientsDashboard({
                 ) : null}
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {databaseAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => void handleRefresh()}
-                  disabled={isRefreshing}
-                  aria-keyshortcuts="Shift+R"
-                  className="crm-button whitespace-nowrap border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] text-[var(--panel-ink)] hover:bg-[var(--panel-selection)] disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)]"
-                >
-                  {isRefreshing ? copy.refreshingList : copy.refreshList}
-                </button>
-              ) : null}
-
-              {canOpenOfflineVault ? (
-                <a
-                  href={withLangPrefix("/offline", lang)}
-                  className="crm-button whitespace-nowrap border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] text-[var(--color-sapphire)] hover:bg-[var(--panel-selection)] dark:text-[#bad7fa]"
-                >
-                  <ShieldIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{copy.offlineVaultCta}</span>
-                </a>
-              ) : null}
-            </div>
           </header>
+
+          {refreshError ? (
+            <div
+              role="alert"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-[#b91c1c] dark:text-[#ffb4b4]"
+            >
+              <span>{refreshError}</span>
+              <button
+                type="button"
+                onClick={() => setRefreshError(null)}
+                className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold underline underline-offset-2 hover:no-underline"
+              >
+                {crm.close}
+              </button>
+            </div>
+          ) : null}
 
           {!databaseAvailable ? (
             <p className="rounded-2xl border border-[var(--panel-line)] bg-[var(--panel-surface)] p-6 text-sm leading-relaxed text-[var(--panel-ink)]">

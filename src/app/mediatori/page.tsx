@@ -8,12 +8,24 @@ import {
   mediatorPageDescriptions,
   mediatorStaffStripCopy,
 } from "@/components/mediator/mediator-page-copy";
+import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { SUPPORTED_COUNTRIES, parseCountry, type CountryCode } from "@/lib/countries";
 import { defaultCountryForLang } from "@/lib/country-areas";
 import { localizedPageTitle } from "@/lib/i18n/page-metadata";
 import { getRequestLang, withLangPrefix } from "@/lib/i18n/server-routing";
 import { countryFromHeaders } from "@/lib/medical-institutes";
+import type { Lang } from "@/lib/i18n/translations";
+
+const NEXT_STEPS_COPY: Record<Lang, { checkSymptoms: string; findHelp: string; backHome: string }> = {
+  ro: { checkSymptoms: "Verifică simptomele", findHelp: "Farmacii și clinici", backHome: "Înapoi la prima pagină" },
+  en: { checkSymptoms: "Check your symptoms", findHelp: "Pharmacies and clinics", backHome: "Back to home" },
+  sq: { checkSymptoms: "Kontrollo simptomat", findHelp: "Farmaci dhe klinika", backHome: "Kthehu në krye" },
+  it: { checkSymptoms: "Controlla i sintomi", findHelp: "Farmacie e ambulatori", backHome: "Torna all'inizio" },
+  hr: { checkSymptoms: "Provjeri simptome", findHelp: "Ljekarne i ambulante", backHome: "Natrag na početnu" },
+  rom: { checkSymptoms: "Dikh e simptome", findHelp: "Farmaciye thaj klinike", backHome: "Palpale khere" },
+  ru: { checkSymptoms: "Проверить симптомы", findHelp: "Аптеки и клиники", backHome: "На главную" },
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getRequestLang();
@@ -71,6 +83,18 @@ export default async function MediatoriPublicPage() {
                 ))}
               </ul>
             </div>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-6 dark:border-white/10">
+            <Button href={withLangPrefix("/health-check", lang)} variant="outline" size="md">
+              {NEXT_STEPS_COPY[lang].checkSymptoms}
+            </Button>
+            <Button href={withLangPrefix("/find-help", lang)} variant="outline" size="md">
+              {NEXT_STEPS_COPY[lang].findHelp}
+            </Button>
+            <Button href={withLangPrefix("/", lang)} variant="ghost" size="md">
+              {NEXT_STEPS_COPY[lang].backHome}
+            </Button>
           </div>
         </Container>
       </section>

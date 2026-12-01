@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { AI_CHAT_CHROME_COPY } from "@/components/health-assistant/ai-chat-copy";
 import { activateQuickPrompt } from "@/components/health-assistant/TriageInputBar";
 import { classifyLocalIntent } from "@/components/health-assistant/intent-keywords";
 import { classifyIntentToPathway } from "@/lib/triage-state";
@@ -95,5 +96,28 @@ describe("Scenario 3: prescription listen button and schedule clarity", () => {
   it("uses larger slot icons and labels", () => {
     expect(src).toContain('className={`h-5 w-5 shrink-0 ${');
     expect(src).toContain("className={`text-body ${");
+  });
+});
+
+describe("Scenario 4: full-screen mobile AI chat and low-literacy quick links", () => {
+  it("fills mobile viewport edge-to-edge without outer card padding and uses safe-area bottom padding", () => {
+    const src = readSrc("src/components/health-assistant/AiChatAssistant.tsx");
+    expect(src).toContain("h-[calc(100dvh-var(--chrome-h,4.6875rem))]");
+    expect(src).toContain("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
+    expect(src).not.toContain("h-[min(78dvh,46rem)]");
+    expect(src).not.toContain("max-w-3xl flex-col overflow-hidden rounded-2xl");
+    expect(src).not.toContain("min-h-9");
+    expect(src).not.toContain("min-h-10");
+  });
+
+  it("provides localized quick navigation labels without ampersands or ndërmjetës across all 7 locales", () => {
+    for (const [lang, copy] of Object.entries(AI_CHAT_CHROME_COPY)) {
+      expect(copy.quickNav.backHome.length, lang).toBeGreaterThan(2);
+      expect(copy.quickNav.findHelp.length, lang).toBeGreaterThan(2);
+      expect(copy.quickNav.talkMediator.length, lang).toBeGreaterThan(2);
+      expect(JSON.stringify(copy), lang).not.toContain("&");
+    }
+    expect(AI_CHAT_CHROME_COPY.sq.quickNav.talkMediator.toLowerCase()).toContain("mediator");
+    expect(AI_CHAT_CHROME_COPY.sq.quickNav.talkMediator.toLowerCase()).not.toContain("ndërmjetës");
   });
 });

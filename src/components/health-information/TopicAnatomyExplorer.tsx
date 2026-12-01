@@ -55,9 +55,9 @@ const LazyHumanAtlasPreviewStage = dynamic(
         <div className="flex flex-col items-center gap-3 text-center">
           <div
             aria-hidden="true"
-            className="h-10 w-10 rounded-xl border border-sapphire/25 bg-sapphire-soft/70 motion-safe:animate-pulse motion-reduce:animate-none"
+            className="skeleton-sheen h-10 w-10 rounded-xl border border-sapphire/25 bg-sapphire-soft/70"
           />
-          <div className="h-3 w-44 rounded-sm bg-border/80 motion-safe:animate-pulse motion-reduce:animate-none" />
+          <div className="skeleton-sheen h-3 w-44 rounded-sm bg-border/80" />
         </div>
       </div>
     ),

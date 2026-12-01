@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { CheckCircleIcon } from "@/components/ui/icons";
 import { UniversalDoctorExit } from "@/components/health-assistant/UniversalDoctorExit";
 import { type RiskLevel, useAssistantCopy } from "@/components/health-assistant/assistant-copy";
 import {
@@ -121,12 +120,9 @@ export function PathwayRisk({ step, answers, onAnswer, plainLanguage, onQuickRes
       <p className="mt-5 max-w-(--measure-reading) text-body text-foreground">{risk.messages[level]}</p>
 
       <h3 className={`mt-6 ${subHeading}`}>{risk.nextHeading}</h3>
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3 list-disc space-y-2.5 pl-5 text-body text-foreground">
         {risk.nextSteps.map((item) => (
-          <li key={item} className="flex items-start gap-2.5 text-body text-foreground">
-            <CheckCircleIcon className="mt-1 h-4.5 w-4.5 shrink-0 text-sapphire dark:text-sapphire-border" />
-            <span>{item}</span>
-          </li>
+          <li key={item}>{item}</li>
         ))}
       </ul>
 

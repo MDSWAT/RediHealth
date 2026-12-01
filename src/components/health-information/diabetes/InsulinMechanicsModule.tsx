@@ -1805,7 +1805,7 @@ export function InsulinMechanicsModule({ lang: propLang }: InsulinMechanicsModul
                 </svg>
                 <span>
                   {ui.insulinKeyLabel}
-                  {activeMode === "type1" && <span className="text-amber-care-hover"> — {ui.type1AbsenceKeys}</span>}
+                  {activeMode === "type1" && <span className="text-amber-care-hover"> ({ui.type1AbsenceKeys})</span>}
                 </span>
               </li>
               <li className="flex items-start gap-2">

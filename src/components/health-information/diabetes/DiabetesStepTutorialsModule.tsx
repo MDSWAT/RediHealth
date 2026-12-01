@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { AlertCircleIcon, CheckCircleIcon, CheckIcon } from "@/components/ui/icons";
+import { CheckIcon } from "@/components/ui/icons";
 import { LanguageContext } from "@/lib/i18n/language-context";
 import {
   ROW_CLASS,
@@ -1384,7 +1384,11 @@ export function DiabetesStepTutorialsModule({
                   >
                     {st.title}
                   </span>
-                  {isDone && <CheckCircleIcon className="h-4 w-4 shrink-0 text-live-sage" />}
+                  {isDone && (
+                    <span className="shrink-0 text-meta font-semibold text-live-sage">
+                      {ui.stepDoneToggle}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -1535,8 +1539,7 @@ export function DiabetesStepTutorialsModule({
 
         {/* When to call the family doctor */}
         <div className="border-t border-border pt-5">
-          <h5 className="flex items-center gap-2 text-body font-semibold text-foreground">
-            <AlertCircleIcon className="h-4 w-4 shrink-0 text-amber-care" />
+          <h5 className="text-body font-semibold text-foreground">
             {ui.redFlagsHeading}
           </h5>
           <ul className="mt-2 list-disc space-y-1.5 pl-6 text-body text-muted-foreground">

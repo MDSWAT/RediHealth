@@ -32,7 +32,14 @@ export function demoPanelHref(href: string): string {
 
 export function usePanelRuntime() {
   const runtime = useContext(Context);
-  return { request: runtime?.request || liveRequest, demo: runtime?.demo || false, offline: runtime?.offline || false, signOut: runtime?.signOut, canOpen: runtime?.canOpen || openAnyPanelRoute };
+  return {
+    request: runtime?.request || liveRequest,
+    demo: runtime?.demo || false,
+    offline: runtime?.offline || false,
+    signOut: runtime?.signOut,
+    navigate: runtime?.navigate,
+    canOpen: runtime?.canOpen || openAnyPanelRoute,
+  };
 }
 
 export function usePanelRouter() {

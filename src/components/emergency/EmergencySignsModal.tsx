@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { ListenButton } from "@/components/ui/ListenButton";
 import { CloseIcon, PhoneIcon } from "@/components/ui/icons";
@@ -9,6 +10,7 @@ import { useModalAutoScroll } from "@/components/news/use-sheet-dialog";
 import { DispatcherScriptAccordion } from "@/components/emergency/DispatcherScriptAccordion";
 import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
 import styles from "@/components/emergency/EmergencyOverlay.module.css";
+import { cn } from "@/lib/cn";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translations, type Lang } from "@/lib/i18n/translations";
 
@@ -43,10 +45,20 @@ function useSafeLanguage() {
   }
 }
 
+function isPointerOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
+
 /**
  * EmergencySignsModal: when to call 112, as a calm, scannable list.
- * One column, quiet colors, a single primary action. The list scrolls inside the
- * dialog so the call button stays in view on short screens.
+ * Uses a native top-layer <dialog> portaled to document.body so header/footer ancestors can never
+ * trap positioning. The list scrolls inside the dialog so the call button stays in view on short screens.
  */
 export function EmergencySignsModal({
   open,
@@ -64,93 +76,147 @@ export function EmergencySignsModal({
   useEffect(() => {
     if (!open) stopVoice();
   }, [open, stopVoice]);
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
 
   useModalAutoScroll(open, panelRef);
 
   useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const cameFromKeyboard = previouslyFocused?.matches(":focus-visible") ?? false;
-    // Focus the panel itself (no ring), so neither the close button nor the trigger shows a focus box after a mouse click.
-    panelRef.current?.focus({ preventScroll: true });
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onOpenChange(false);
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
     }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = overflow;
-      // Hand focus back for keyboard users; after a mouse click, a returned focus ring is just noise.
-      if (cameFromKeyboard) previouslyFocused?.focus({ preventScroll: true });
-      else previouslyFocused?.blur();
+
+    const handleClose = () => {
+      // Ignore stale queued `close` events from Strict Mode / effect cleanup when the dialog is already open again.
+      if (dialog.open) return;
+      onOpenChangeRef.current(false);
     };
-  }, [open, onOpenChange]);
+
+    const supportsClosedBy = typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
+    let pressedOutside = false;
+    const handlePointerDown = (event: PointerEvent) => {
+      pressedOutside = isPointerOutsideDialog(event, dialog);
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      if (pressedOutside && isPointerOutsideDialog(event, dialog)) {
+        if (typeof dialog.close === "function") dialog.close();
+        else onOpenChangeRef.current(false);
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener("close", handleClose);
+    if (!supportsClosedBy) {
+      dialog.addEventListener("pointerdown", handlePointerDown);
+      dialog.addEventListener("pointerup", handlePointerUp);
+    }
+
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      if (!supportsClosedBy) {
+        dialog.removeEventListener("pointerdown", handlePointerDown);
+        dialog.removeEventListener("pointerup", handlePointerUp);
+      }
+      if (dialog.open && typeof dialog.close === "function") {
+        dialog.close();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
-  return (
+  const dialogNode = (
     <>
-      <div
-        role="dialog"
-        aria-modal="true"
+      <dialog
+        ref={dialogRef}
         aria-labelledby="emergency-signs-title"
         aria-describedby="emergency-signs-description"
-        className="scrim-in fixed inset-0 z-[100] flex items-end justify-center bg-ink-950/70 p-0 sm:items-center sm:p-4"
+        className={cn(styles.dialog, styles.dialogWide)}
+        {...({ closedby: "any" } as Record<string, string>)}
       >
         <div
-          className="fixed inset-0 -z-10"
-          onClick={() => onOpenChange(false)}
-          aria-hidden="true"
-        />
-
-        <div
           ref={panelRef}
-          tabIndex={-1}
-          className={`${styles.panel} relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-xl bg-card text-foreground shadow-2xl sm:max-h-[85dvh] sm:rounded-xl focus:outline-none`}
+          className={cn(
+            styles.panel,
+            "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-xl border border-border bg-card text-foreground shadow-2xl sm:max-h-[85dvh] sm:rounded-xl"
+          )}
         >
-          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
-            <div className="min-w-0">
-              <h2
-                id="emergency-signs-title"
-                className="text-title font-semibold"
-              >
-                {e.signsModalTitle}
-              </h2>
-              <p id="emergency-signs-description" className="mt-1 text-meta text-muted-foreground">
-                {e.signsModalSubtitle}
-              </p>
+          <div className="shrink-0 border-b border-border px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="emergency-signs-title"
+                  className="text-title font-semibold"
+                >
+                  {e.signsModalTitle}
+                </h2>
+                <p id="emergency-signs-description" className="mt-1 text-meta text-muted-foreground">
+                  {e.signsModalSubtitle}
+                </p>
+              </div>
+
+              <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-2">
+                {voice.available ? (
+                  <div className="hidden sm:block">
+                    <ListenButton
+                      uiLang={lang}
+                      isPlaying={voice.speaking}
+                      label={audio.listen}
+                      stopLabel={audio.stop}
+                      onToggle={() =>
+                        voice.speaking
+                          ? voice.stop()
+                          : voice.speak([
+                              e.signsModalTitle,
+                              e.signsModalSubtitle,
+                              ...signs.map((s) => `${s.title}. ${s.description}`),
+                            ])
+                      }
+                    />
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  aria-label={e.closeSignsModalAria}
+                  className="press-row flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                >
+                  <CloseIcon className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-2">
             {voice.available ? (
-              <ListenButton
-                uiLang={lang}
-                isPlaying={voice.speaking}
-                label={audio.listen}
-                stopLabel={audio.stop}
-                onToggle={() =>
-                  voice.speaking
-                    ? voice.stop()
-                    : voice.speak([
-                        e.signsModalTitle,
-                        e.signsModalSubtitle,
-                        ...signs.map((s) => `${s.title}. ${s.description}`),
-                      ])
-                }
-              />
+              <div className="mt-3 sm:hidden">
+                <ListenButton
+                  uiLang={lang}
+                  isPlaying={voice.speaking}
+                  label={audio.listen}
+                  stopLabel={audio.stop}
+                  onToggle={() =>
+                    voice.speaking
+                      ? voice.stop()
+                      : voice.speak([
+                          e.signsModalTitle,
+                          e.signsModalSubtitle,
+                          ...signs.map((s) => `${s.title}. ${s.description}`),
+                        ])
+                  }
+                />
+              </div>
             ) : null}
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label={e.closeSignsModalAria}
-              className="press-row flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-[var(--dur-fast)] hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-            >
-              <CloseIcon className="h-5 w-5" aria-hidden="true" />
-            </button>
-            </div>
           </div>
 
           <div
@@ -161,7 +227,6 @@ export function EmergencySignsModal({
               {signs.map((sign, index) => (
                 <li
                   key={sign.id}
-                  // The signs arrive in reading order, just behind the sheet.
                   style={{ "--i": index + 2 } as React.CSSProperties}
                   className="list-in flex items-start gap-3 py-4"
                 >
@@ -186,7 +251,7 @@ export function EmergencySignsModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7 sm:pb-4">
             <span className="text-center text-meta text-muted-foreground sm:text-left">
               {e.freeServiceNotice}
             </span>
@@ -203,7 +268,7 @@ export function EmergencySignsModal({
             </Button>
           </div>
         </div>
-      </div>
+      </dialog>
 
       <EmergencyDialerGate
         open={dialerGateOpen}
@@ -211,4 +276,7 @@ export function EmergencySignsModal({
       />
     </>
   );
+
+  if (typeof document === "undefined") return dialogNode;
+  return createPortal(dialogNode, document.body);
 }

@@ -1,6 +1,12 @@
 "use client";
 
-import { PanelLink as Link, usePanelPathname as usePathname, usePanelRuntime } from "./PanelRuntime";
+import {
+  demoPanelHref,
+  offlinePanelHref,
+  PanelLink as Link,
+  usePanelPathname as usePathname,
+  usePanelRuntime,
+} from "./PanelRuntime";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { signOut } from "next-auth/react";
 import { analyticsTranslations } from "@/lib/i18n/analytics-translations";
@@ -12,6 +18,7 @@ import {
   CameraIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ClipboardCheckIcon,
   CloseIcon,
   ClockIcon,
   FileTextIcon,
@@ -20,6 +27,7 @@ import {
   PinIcon,
   PlusIcon,
   SearchIcon,
+  ShieldIcon,
   StethoscopeIcon,
   UserIcon,
   UsersIcon,
@@ -186,7 +194,7 @@ function AdminShellFrame({
   mobilePatientCreation,
 }: AdminShellProps) {
   const pathname = usePathname();
-  const { request: fetch, demo, offline, signOut: offlineSignOut, canOpen } = usePanelRuntime();
+  const { request: fetch, demo, offline, signOut: offlineSignOut, navigate: runtimeNavigate, canOpen } = usePanelRuntime();
   const { lang } = useLanguage();
   const t = panelTranslations[lang].adminShell;
   const copy = panelDesignTranslations[lang];
@@ -199,11 +207,14 @@ function AdminShellFrame({
   const role = userRole.trim().toLowerCase();
   const isSuperAdmin = role === "super admin" || role === "superadmin";
   const isMediatorOnly = role === "mediator" && !isAdmin;
+  const showMediatorLink = role === "mediator" || isAdmin;
+  const showOfflineLink = !demo && !offline && ["doctor", "mediator"].includes(role);
   const isPatientProfile = /^\/panel\/patients\/[^/]+/.test(currentPath);
   const roleLabel = ROLE_LABELS[lang][role] || userRole;
 
   const [mobileAccountSheetOpen, setMobileAccountSheetOpen] = useState(false);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
+  const [adminToolsExpanded, setAdminToolsExpanded] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [reportEmail, setReportEmail] = useState("");
   const [reportMessage, setReportMessage] = useState("");
@@ -229,6 +240,7 @@ function AdminShellFrame({
 
   const reportFieldId = useId();
   const commandDialogId = useId();
+  const adminToolsId = useId();
   const mobileSheetRef = useRef<HTMLElement | null>(null);
   const reportDialogRef = useRef<HTMLDivElement | null>(null);
   const commandDialogRef = useRef<HTMLDivElement | null>(null);
@@ -257,6 +269,7 @@ function AdminShellFrame({
       [
         { label: crm.requests, href: "/panel", icon: FileTextIcon, chord: "G R" },
         { label: t.patients, href: "/panel/patients", icon: UsersIcon, chord: "G P" },
+        ...(showMediatorLink ? [{ label: t.fieldWork, href: "/panel/mediator", icon: ClipboardCheckIcon, chord: undefined }] : []),
         { label: t.calendar, href: "/panel/calendar", icon: CalendarIcon, chord: "G C" },
         { label: crm.meetings, href: "/panel/meet", icon: CameraIcon, chord: undefined },
         { label: t.workers, href: "/panel/workers", icon: StethoscopeIcon, chord: undefined },
@@ -268,29 +281,21 @@ function AdminShellFrame({
         if (item.href === "/panel/analytics" && demo) return false;
         return canOpen(item.href);
       }),
-    [crm.requests, crm.meetings, t.patients, t.calendar, t.workers, feedbackCopy.navLabel, analyticsCopy.navLabel, isAdmin, demo, canOpen],
+    [crm.requests, crm.meetings, t.patients, t.fieldWork, t.calendar, t.workers, feedbackCopy.navLabel, analyticsCopy.navLabel, showMediatorLink, isAdmin, demo, canOpen],
   );
 
-  // Mobile App Bottom Navigation Bar items (primary quick tabs)
+  // Mobile App Bottom Navigation Bar items (at most 4 primary daily tabs + More)
   const mobilePrimaryTabs = [
     { label: crm.requests, href: "/panel", icon: FileTextIcon },
     { label: t.patients, href: "/panel/patients", icon: UsersIcon },
+    ...(showMediatorLink ? [{ label: t.fieldWork, href: "/panel/mediator", icon: ClipboardCheckIcon }] : []),
     { label: t.calendar, href: "/panel/calendar", icon: CalendarIcon },
     { label: crm.meetings, href: "/panel/meet", icon: CameraIcon },
-  ].filter((item) => canOpen(item.href));
+  ]
+    .filter((item) => canOpen(item.href))
+    .slice(0, 4);
 
   const userInitial = (userEmail || "U").charAt(0).toUpperCase();
-
-  // Extra links for the mobile "More" sheet, excluding anything already in the bottom tab bar.
-  const sheetQuickLinks = [
-    { label: t.reportIssue, href: "#report-issue", icon: AlertCircleIcon },
-    ...(isAdmin ? [{ label: t.workers, href: "/panel/workers", icon: StethoscopeIcon }] : []),
-    ...(isAdmin ? [{ label: feedbackCopy.navLabel, href: "/panel/feedback", icon: MessageDotsIcon }] : []),
-    ...(isAdmin && !demo ? [{ label: analyticsCopy.navLabel, href: "/panel/analytics", icon: ActivityIcon }] : []),
-    ...(isSuperAdmin ? [{ label: t.logs, href: "/panel/logs", icon: ClockIcon }] : []),
-    ...(isSuperAdmin ? [{ label: institutesCopy.navLabel, href: "/panel/institutes", icon: PinIcon }] : []),
-    ...(isSuperAdmin ? [{ label: settingsCopy.navLabel, href: "/panel/settings", icon: BellIcon }] : []),
-  ].filter((link) => !mobilePrimaryTabs.some((tab) => tab.href === link.href));
 
   const reportCopyByLang = {
   ru: {
@@ -406,25 +411,22 @@ function AdminShellFrame({
   const triggerPanelNavigation = useCallback(
     (panelHref: string) => {
       if (!canOpen(panelHref)) return;
-      const candidates = [
-        withLangPrefix(panelHref, lang),
-        withLangPrefix(panelHref.replace(/^\/panel(?=\/|$)/, "/demo"), lang),
-        withLangPrefix(panelHref.replace(/^\/panel(?=\/|$)/, "/offline"), lang),
-      ];
+      const localized = withLangPrefix(panelHref, lang);
+      if (runtimeNavigate) {
+        runtimeNavigate(offline ? offlinePanelHref(localized) : demo ? demoPanelHref(localized) : localized);
+        return;
+      }
       const anchors = Array.from(
         document.querySelectorAll<HTMLAnchorElement>('[data-panel-sidebar-nav="true"] a[href]'),
       );
-      const match = anchors.find((a) => {
-        const attr = a.getAttribute("href") ?? "";
-        return candidates.includes(attr);
-      });
+      const match = anchors.find((a) => (a.getAttribute("href") ?? "") === localized);
       if (match) {
         match.click();
         return;
       }
-      window.location.assign(withLangPrefix(panelHref, lang));
+      window.location.assign(localized);
     },
-    [canOpen, lang],
+    [canOpen, demo, lang, offline, runtimeNavigate],
   );
 
   const handleSignOut = useCallback(async () => {
@@ -532,6 +534,57 @@ function AdminShellFrame({
     triggerPanelNavigation,
   ]);
 
+  const superAdminItems = isSuperAdmin
+    ? [
+        {
+          label: t.logs,
+          href: "/panel/logs",
+          icon: ClockIcon,
+          active: currentPath === "/panel/logs" || currentPath.startsWith("/panel/logs/"),
+        },
+        {
+          label: institutesCopy.navLabel,
+          href: "/panel/institutes",
+          icon: PinIcon,
+          active: currentPath === "/panel/institutes" || currentPath.startsWith("/panel/institutes/"),
+        },
+        {
+          label: settingsCopy.navLabel,
+          href: "/panel/settings",
+          icon: BellIcon,
+          active: currentPath === "/panel/settings" || currentPath.startsWith("/panel/settings/"),
+        },
+      ].filter((item) => canOpen(item.href))
+    : [];
+
+  const primaryDesktopItems = desktopItems.filter((item) => !ADMINISTRATION_HREFS.has(item.href));
+  const secondaryDesktopItems = [
+    ...desktopItems
+      .filter((item) => ADMINISTRATION_HREFS.has(item.href))
+      .map((item) => ({
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+        active: currentPath === item.href || currentPath.startsWith(`${item.href}/`),
+      })),
+    ...superAdminItems,
+  ];
+  const adminSectionActive = secondaryDesktopItems.some((item) => item.active);
+  const adminSectionOpen = adminToolsExpanded || adminSectionActive || desktopSidebarCollapsed;
+  const fabAvailable = isMediatorOnly && Boolean(mobilePatientCreation) && !isPatientProfile;
+
+  // Extra links for the mobile "More" sheet, excluding anything already in the bottom tab bar.
+  const sheetQuickLinks: { label: string; href: string; icon: typeof FileTextIcon; external?: boolean }[] = [
+    ...primaryDesktopItems
+      .filter((item) => !mobilePrimaryTabs.some((tab) => tab.href === item.href))
+      .map((item) => ({ label: item.label, href: item.href, icon: item.icon })),
+    ...secondaryDesktopItems
+      .filter((item) => !mobilePrimaryTabs.some((tab) => tab.href === item.href))
+      .map((item) => ({ label: item.label, href: item.href, icon: item.icon })),
+    ...(showOfflineLink ? [{ label: reportText.offline, href: "/offline", icon: ShieldIcon, external: true }] : []),
+    { label: t.reportIssue, href: "#report-issue", icon: AlertCircleIcon },
+  ];
+
   const commandEntries: CommandEntry[] = [];
 
   for (const item of desktopItems) {
@@ -545,38 +598,22 @@ function AdminShellFrame({
     });
   }
 
-  if (isSuperAdmin) {
-    commandEntries.push(
-      {
-        id: "nav-logs",
-        group: "nav",
-        label: t.logs,
-        icon: ClockIcon,
-        execute: () => triggerPanelNavigation("/panel/logs"),
-      },
-      {
-        id: "nav-institutes",
-        group: "nav",
-        label: institutesCopy.navLabel,
-        icon: PinIcon,
-        execute: () => triggerPanelNavigation("/panel/institutes"),
-      },
-      {
-        id: "nav-settings",
-        group: "nav",
-        label: settingsCopy.navLabel,
-        icon: BellIcon,
-        execute: () => triggerPanelNavigation("/panel/settings"),
-      },
-    );
+  for (const item of superAdminItems) {
+    commandEntries.push({
+      id: `nav-${item.href}`,
+      group: "nav",
+      label: item.label,
+      icon: item.icon,
+      execute: () => triggerPanelNavigation(item.href),
+    });
   }
 
-  if (!demo && !offline && ["doctor", "mediator"].includes(role)) {
+  if (showOfflineLink) {
     commandEntries.push({
       id: "nav-offline",
       group: "nav",
       label: reportText.offline,
-      icon: StethoscopeIcon,
+      icon: ShieldIcon,
       execute: () => window.location.assign(withLangPrefix("/offline", lang)),
     });
   }
@@ -684,44 +721,12 @@ function AdminShellFrame({
     }
   }
 
-  const superAdminItems = [
-    {
-      label: t.logs,
-      href: "/panel/logs",
-      icon: ClockIcon,
-      active: currentPath === "/panel/logs" || currentPath.startsWith("/panel/logs/"),
-    },
-    {
-      label: institutesCopy.navLabel,
-      href: "/panel/institutes",
-      icon: PinIcon,
-      active: currentPath === "/panel/institutes" || currentPath.startsWith("/panel/institutes/"),
-    },
-    {
-      label: settingsCopy.navLabel,
-      href: "/panel/settings",
-      icon: BellIcon,
-      active: currentPath === "/panel/settings" || currentPath.startsWith("/panel/settings/"),
-    },
-  ];
-
-  const primaryDesktopItems = desktopItems.filter((item) => !ADMINISTRATION_HREFS.has(item.href));
-  const adminDesktopItems = desktopItems.filter((item) => ADMINISTRATION_HREFS.has(item.href));
-  const fabAvailable = isMediatorOnly && Boolean(mobilePatientCreation) && !isPatientProfile;
-
   return (
     <div className="care-panel min-h-screen">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:whitespace-nowrap focus:rounded-lg focus:border focus:border-(--panel-line) focus:bg-(--panel-surface) focus:px-4 focus:py-2 focus:font-semibold focus:text-primary"
-      >
-        {copy.skip}
-      </a>
-
       {/* Mobile Native-style Header */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-(--panel-line) bg-(--panel-surface) px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
-          <Logo href={withLangPrefix("/", lang)} className="[&_img]:h-7 [&_img]:w-7 text-sm" />
+          <Logo href={withLangPrefix("/", lang)} className="inline-flex min-h-11 items-center [&_img]:h-7 [&_img]:w-7 text-sm" />
         </div>
 
         <div className="flex items-center gap-2">
@@ -819,6 +824,16 @@ function AdminShellFrame({
                         <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                         <span className="truncate">{link.label}</span>
                       </button>
+                    ) : link.external ? (
+                      <a
+                        key={link.href}
+                        href={withLangPrefix(link.href, lang)}
+                        onClick={() => setMobileAccountSheetOpen(false)}
+                        className="flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-(--panel-ink) transition-colors hover:bg-(--panel-selection)"
+                      >
+                        <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                        <span className="truncate">{link.label}</span>
+                      </a>
                     ) : (
                       <Link
                         key={link.href}
@@ -965,29 +980,40 @@ function AdminShellFrame({
               })}
             </ul>
 
-            {adminDesktopItems.length > 0 ? (
-              <>
-                <p
-                  aria-hidden={desktopSidebarCollapsed || undefined}
-                  className={`mt-3 mb-1 px-3 text-[11px] font-medium text-(--panel-muted) ${desktopSidebarCollapsed ? "invisible" : ""}`}
+            {secondaryDesktopItems.length > 0 ? (
+              <div className="mt-2 border-t border-(--panel-line) pt-2">
+                {!desktopSidebarCollapsed ? (
+                  <button
+                    type="button"
+                    aria-expanded={adminSectionOpen}
+                    aria-controls={adminToolsId}
+                    onClick={() => setAdminToolsExpanded((prev) => !prev)}
+                    className="flex min-h-11 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 text-left text-xs font-medium text-(--panel-muted) transition-colors hover:bg-(--panel-selection) hover:text-(--panel-ink)"
+                  >
+                    <span className="truncate">{crm.administration}</span>
+                    <ChevronRightIcon
+                      className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${adminSectionOpen ? "rotate-90" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : null}
+                <ul
+                  id={adminToolsId}
+                  className={adminSectionOpen ? "mt-0.5 space-y-0.5" : "hidden"}
                 >
-                  {crm.administration}
-                </p>
-                <ul className="space-y-0.5">
-                  {adminDesktopItems.map((item) => {
-                    const active = currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+                  {secondaryDesktopItems.map((item) => {
                     const Icon = item.icon;
                     return (
                       <li key={item.href}>
                         <Link
                           href={withLangPrefix(item.href, lang)}
-                          aria-current={active ? "page" : undefined}
+                          aria-current={item.active ? "page" : undefined}
                           title={desktopSidebarCollapsed ? item.label : undefined}
                           aria-label={item.label}
                           className={`panel-nav-link flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg text-[13.5px] font-medium transition-colors ${
                             desktopSidebarCollapsed ? "justify-center px-2" : "px-3"
                           } ${
-                            active
+                            item.active
                               ? "bg-primary font-semibold text-white"
                               : "text-(--panel-muted) hover:bg-(--panel-selection) hover:text-(--panel-ink)"
                           }`}
@@ -999,38 +1025,23 @@ function AdminShellFrame({
                     );
                   })}
                 </ul>
-              </>
+              </div>
             ) : null}
 
-            {isSuperAdmin ? (
-              <ul className="mt-2 space-y-0.5 border-t border-(--panel-line) pt-2">
-                {superAdminItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={withLangPrefix(item.href, lang)}
-                        aria-current={item.active ? "page" : undefined}
-                        title={desktopSidebarCollapsed ? item.label : undefined}
-                        aria-label={item.label}
-                        className={`panel-nav-link flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-lg text-[13.5px] font-medium transition-colors ${
-                          desktopSidebarCollapsed ? "justify-center px-2" : "px-3"
-                        } ${
-                          item.active
-                            ? "bg-primary font-semibold text-white"
-                            : "text-(--panel-muted) hover:bg-(--panel-selection) hover:text-(--panel-ink)"
-                        }`}
-                      >
-                        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                        {!desktopSidebarCollapsed ? <span className="truncate">{item.label}</span> : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-
-            <div className="mt-2 border-t border-(--panel-line) pt-2">
+            <div className="mt-2 space-y-0.5 border-t border-(--panel-line) pt-2">
+              {showOfflineLink ? (
+                <a
+                  href={withLangPrefix("/offline", lang)}
+                  aria-label={reportText.offline}
+                  title={desktopSidebarCollapsed ? reportText.offline : undefined}
+                  className={`flex min-h-11 w-full items-center gap-2.5 whitespace-nowrap rounded-lg text-[13.5px] font-medium text-(--panel-muted) transition-colors hover:bg-(--panel-selection) hover:text-(--panel-ink) ${
+                    desktopSidebarCollapsed ? "justify-center px-2" : "px-3"
+                  }`}
+                >
+                  <ShieldIcon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  {!desktopSidebarCollapsed ? <span className="truncate">{reportText.offline}</span> : null}
+                </a>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
@@ -1054,7 +1065,7 @@ function AdminShellFrame({
           <div className={`shrink-0 border-t border-(--panel-line) bg-(--panel-surface) ${desktopSidebarCollapsed ? "space-y-1.5 px-2 py-2" : "space-y-1.5 px-3 py-2.5"}`}>
             <CountrySwitcher compact={desktopSidebarCollapsed} />
             <div
-              title={desktopSidebarCollapsed ? `${roleLabel} — ${userEmail}` : undefined}
+              title={desktopSidebarCollapsed ? `${roleLabel} - ${userEmail}` : undefined}
               className={`flex items-center ${desktopSidebarCollapsed ? "justify-center py-1" : "gap-2.5 px-1 py-1"}`}
             >
               <span
@@ -1103,16 +1114,6 @@ function AdminShellFrame({
 
         {/* Main Content Area - with bottom padding for mobile app bar (and scroll clearance when FAB is active) */}
         <div className={`min-w-0 flex-1 ${fabAvailable ? "pb-36 lg:pb-0" : "pb-20 lg:pb-0"}`}>
-          {!demo && !offline && ["doctor", "mediator"].includes(role) && (
-            <div className="border-b border-(--panel-line) bg-(--panel-surface) px-4 py-1 text-right text-sm">
-              <a
-                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 font-medium text-primary hover:underline"
-                href={withLangPrefix("/offline", lang)}
-              >
-                {reportText.offline}
-              </a>
-            </div>
-          )}
           {children}
         </div>
       </div>
@@ -1141,8 +1142,9 @@ function AdminShellFrame({
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="mt-0.5 block max-w-[84px] truncate text-[11px] tabular-nums tracking-tight">
-                    {showCount ? `${item.label} (${pendingCount})` : item.label}
+                  <span className="mt-0.5 flex max-w-full items-center justify-center gap-0.5 px-1 text-[11px] tabular-nums tracking-tight">
+                    <span className="truncate">{item.label}</span>
+                    {showCount ? <span className="shrink-0">({pendingCount})</span> : null}
                   </span>
                 </Link>
               </li>

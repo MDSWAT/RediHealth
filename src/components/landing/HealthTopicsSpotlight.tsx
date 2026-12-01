@@ -200,13 +200,13 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
                   onPointerEnter={() => selectTopic(slug, true)}
                   onFocus={() => selectTopic(slug, true)}
                   className={cn(
-                    "press-row group flex min-h-11 [@media(max-height:820px)]:min-h-10 items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-meta transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:focus-visible:ring-paper",
+                    "press-row group flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-meta transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:focus-visible:ring-paper",
                     current
                       ? "border-rose-border bg-rose-tint font-semibold text-rose-ink shadow-2xs"
                       : "border-border/85 bg-card/75 font-medium text-foreground hover:border-rose-border/80 hover:bg-card dark:border-white/10 dark:bg-ink-900/70 dark:text-paper dark:hover:border-rose-border/60",
                   )}
                 >
-                  <span className="min-w-0 truncate">{title}</span>
+                  <span className="min-w-0 leading-snug">{title}</span>
                 </Link>
               </li>
             );

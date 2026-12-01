@@ -344,4 +344,49 @@ describe("/api/health-assistant vision route", () => {
     expect(String(data.message)).toContain("RediHealth");
     expect(generateTextMock).not.toHaveBeenCalled();
   });
+
+  it("instructs the model that RediHealth does not deliver medications and trims overlong warnings cleanly at word/sentence boundaries", async () => {
+    const longWarning =
+      "Stop taking ibuprofen and get urgent medical help if you notice black stools, severe stomach pain, or vomit blood from your stomach or throat.";
+    generateTextMock.mockResolvedValueOnce({
+      text: JSON.stringify({
+        urgency: "routine",
+        careLevel: "routine",
+        possibleCause: "Pain reliever.",
+        message: "Ibuprofen reduces pain and swelling.",
+        questions: [],
+        recognized: true,
+        medicines: [
+          {
+            name: "Ibuprofen",
+            purpose: "Pain and fever relief.",
+            warnings: [longWarning],
+            benefitTimeline: "Usually begins easing pain within 30 to 60 minutes.",
+          },
+        ],
+      }),
+      model: "claude-haiku-4-5-20251001",
+    });
+
+    const req = new Request("http://localhost:3000/api/health-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "medicine_lookup",
+        medicineName: "Ibuprofen",
+        lang: "en",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const callArgs = generateTextMock.mock.calls[0]?.[0] as { system: string };
+    expect(callArgs.system).toContain("RediHealth does NOT sell, prescribe, order, or deliver medications");
+
+    const data = (await res.json()) as { medicines?: Array<{ warnings?: string[] }> };
+    const warning = data.medicines?.[0]?.warnings?.[0] ?? "";
+    expect(warning.length).toBeLessThanOrEqual(200);
+    expect(warning).not.toMatch(/vomit blo$/i);
+    expect(warning.endsWith(".")).toBe(true);
+  });
 });

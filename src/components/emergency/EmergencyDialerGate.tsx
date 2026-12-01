@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { PhoneIcon, CloseIcon } from "@/components/ui/icons";
 import { DesktopEmergencyCard } from "@/components/emergency/DesktopEmergencyCard";
@@ -30,9 +31,21 @@ function useSafeLanguage() {
   }
 }
 
+function isPointerOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
+
 /**
  * The site never dials by itself. On a phone this opens the keypad with 112 filled in, after
  * saying that the reader still presses call; on a computer it shows the number to dial.
+ * Uses a native top-layer <dialog> portaled to document.body so sticky/blurred headers can never
+ * clip or shift the confirmation sheet off-screen.
  */
 export function EmergencyDialerGate({
   open,
@@ -53,57 +66,84 @@ export function EmergencyDialerGate({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(max-width: 768px)");
-    const handler = (e: MediaQueryListEvent) => {
-      setIsMobile(e.matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ""));
+    const handler = (event: MediaQueryListEvent) => {
+      setIsMobile(event.matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || ""));
     };
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  // Focus moves into the dialog and back to the opener; Escape closes only this layer
-  // (it can sit on top of the warning-signs dialog).
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
   useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus({ preventScroll: true });
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.stopImmediatePropagation();
-        onOpenChange(false);
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
       }
     }
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown, true);
-      document.body.style.overflow = overflow;
-      opener?.focus({ preventScroll: true });
+
+    const handleClose = () => {
+      // Ignore stale queued `close` events from Strict Mode / effect cleanup when the dialog is already open again.
+      if (dialog.open) return;
+      onOpenChangeRef.current(false);
     };
-  }, [open, onOpenChange]);
+
+    // Light-dismiss fallback for browsers without native <dialog closedby="any"> (e.g. Safari).
+    const supportsClosedBy = typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
+    let pressedOutside = false;
+    const handlePointerDown = (event: PointerEvent) => {
+      pressedOutside = isPointerOutsideDialog(event, dialog);
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      if (pressedOutside && isPointerOutsideDialog(event, dialog)) {
+        if (typeof dialog.close === "function") dialog.close();
+        else onOpenChangeRef.current(false);
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener("close", handleClose);
+    if (!supportsClosedBy) {
+      dialog.addEventListener("pointerdown", handlePointerDown);
+      dialog.addEventListener("pointerup", handlePointerUp);
+    }
+
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      if (!supportsClosedBy) {
+        dialog.removeEventListener("pointerdown", handlePointerDown);
+        dialog.removeEventListener("pointerup", handlePointerUp);
+      }
+      if (dialog.open && typeof dialog.close === "function") {
+        dialog.close();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
+  const dialogNode = (
+    <dialog
+      ref={dialogRef}
       aria-labelledby="dialer-gate-title"
-      className="scrim-in fixed inset-0 z-[110] flex items-end justify-center bg-ink-950/70 p-0 sm:items-center sm:p-4"
+      className={styles.dialog}
+      {...({ closedby: "any" } as Record<string, string>)}
     >
-      <div
-        className="fixed inset-0 -z-10"
-        onClick={() => onOpenChange(false)}
-        aria-hidden="true"
-      />
-
       {isMobile ? (
         <div
-          ref={panelRef}
-          tabIndex={-1}
-          className={cn(styles.panel, "relative w-full max-w-lg rounded-t-xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none sm:rounded-xl sm:p-6")}
+          className={cn(
+            styles.panel,
+            "relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-foreground shadow-xl sm:max-h-[85dvh] sm:rounded-xl sm:p-6"
+          )}
         >
           <div className="flex items-start justify-between gap-3">
             <h2 id="dialer-gate-title" className="pt-1 text-title font-semibold text-foreground">
@@ -142,6 +182,7 @@ export function EmergencyDialerGate({
               variant="outline"
               size="lg"
               fullWidth
+              autoFocus
               onClick={() => onOpenChange(false)}
             >
               {e.cancelButton}
@@ -149,10 +190,13 @@ export function EmergencyDialerGate({
           </div>
         </div>
       ) : (
-        <div ref={panelRef} tabIndex={-1} className={cn(styles.card, "relative w-full max-w-lg focus:outline-none")}>
+        <div className={cn(styles.card, "relative w-full")}>
           <DesktopEmergencyCard titleId="dialer-gate-title" onDismiss={() => onOpenChange(false)} />
         </div>
       )}
-    </div>
+    </dialog>
   );
+
+  if (typeof document === "undefined") return dialogNode;
+  return createPortal(dialogNode, document.body);
 }

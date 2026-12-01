@@ -9,6 +9,7 @@ import { useReadAloud } from "./readingTools";
 import { detectPhonePlatform } from "./phone-platform";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { Lang } from "@/lib/i18n/translations";
+import { HEALTH_PROFILE_COPY } from "@/lib/health-profile";
 import { getHealthCheckTranslations, type BodyPartId } from "@/lib/i18n/health-check-translations";
 import { getLocalizedSubRegion, type BodyAnatomyProfile, type SubRegionId } from "./anatomy-3d-data";
 import { renderClinicalQrSvgData } from "./clinical-qr-svg";
@@ -74,6 +75,8 @@ export interface TriageSummaryCardProps {
   patientView?: boolean;
   className?: string;
   lang?: Lang;
+  /** Optional personal health context (age group, pregnancy, existing conditions). */
+  healthContext?: string;
   /** Optional note timestamp (used when restoring a saved/scanned clinical note). */
   date?: Date;
 }
@@ -374,6 +377,7 @@ export function TriageSummaryCard({
   patientView = false,
   className = "",
   lang,
+  healthContext,
   date,
 }: TriageSummaryCardProps) {
   const activeLang = useSafeLanguage(lang);
@@ -461,7 +465,9 @@ export function TriageSummaryCard({
 
   const warningNotice = redFlagNoticed ? t.redFlag : t.noRedFlag;
 
+  const healthContextLabel = (HEALTH_PROFILE_COPY[activeLang] ?? HEALTH_PROFILE_COPY.ro).summaryRowLabel;
   const rows: SummaryRow[] = [
+    ...(healthContext ? [{ label: healthContextLabel, value: healthContext }] : []),
     { label: dict.ui.areaLabel, value: bodyArea },
     ...(anatomicalStructure ? [{ label: t.structure, value: anatomicalStructure }] : []),
     { label: dict.ui.symptomLabel, value: symptoms.join(", ") },
@@ -693,7 +699,7 @@ export function TriageSummaryCard({
 
     printSummary({
       lang: printLang,
-      meta: `${copy.screenFor} — ${dateLabel}`,
+      meta: `${copy.screenFor}, ${dateLabel}`,
       title: copy.patientSummary,
       rows: printRows,
       notes: printNotes,
@@ -1016,7 +1022,7 @@ export function TriageSummaryCard({
                     {activeDialogCopy.patientSummary}
                   </h3>
                   <p className="text-meta font-medium text-muted-foreground tabular-nums">
-                    {activeDialogCopy.screenFor} — {activeDialogDate}
+                    {activeDialogCopy.screenFor}, {activeDialogDate}
                   </p>
                 </div>
 

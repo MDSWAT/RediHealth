@@ -15,7 +15,7 @@ import {
   type SVGProps,
 } from "react";
 import Link from "next/link";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
@@ -23,6 +23,7 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ChevronRightIcon,
+  CloseIcon,
   CopyIcon,
   PhoneIcon,
   PinIcon,
@@ -36,6 +37,9 @@ import {
   textLink,
   textLinkLabel,
 } from "@/components/health-assistant/step-ui";
+import { AI_CHAT_CHROME_COPY } from "@/components/health-assistant/ai-chat-copy";
+import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
+import { MediatorRequestModal } from "@/components/health-assistant/MediatorRequestModal";
 import { CAPSULE_OUTLINE, CAPSULE_SHAPE } from "@/components/layout/chrome-capsule";
 import { findHelpHref, findHelpLinks } from "@/lib/i18n/find-help-links";
 import { cn } from "@/lib/cn";
@@ -60,9 +64,20 @@ import {
   parseTriageReproductionSearch,
 } from "@/components/health-check/triage-permalink";
 import {
+  evaluatePersonalizedUrgency,
+  findSymptomAcrossAreas,
+  getAreaFromSymptomId,
   getCareLevel as computeTriageCareLevel,
   isAcuteSurgicalOrEmergency as checkAcuteSurgicalOrEmergency,
 } from "@/components/health-check/triage-clinical-rules";
+import { PersonalHealthStatusPanel } from "@/components/health-check/PersonalHealthStatusPanel";
+import {
+  HEALTH_PROFILE_COPY,
+  formatHealthProfileSummary,
+  hasPersonalHealthProfile,
+  usePersonalHealthProfile,
+  type PersonalHealthProfile,
+} from "@/lib/health-profile";
 import { TriageSummaryCard, type SummaryRow } from "@/components/health-check/TriageSummaryCard";
 import { useDialogFocus } from "@/components/health-check/useDialogFocus";
 import { useReadAloud } from "@/components/health-check/readingTools";
@@ -269,8 +284,9 @@ export function getCareLevel(
   duration: DurationId,
   symptomIds: string | string[] = [],
   forWhom: ForWhom = "self",
+  healthProfile?: PersonalHealthProfile | null,
 ): UrgencyLevel {
-  return computeTriageCareLevel(severity, duration, symptomIds, forWhom);
+  return computeTriageCareLevel(severity, duration, symptomIds, forWhom, healthProfile);
 }
 
 /** Arrow keys move through a radio group and select, like native radios. */
@@ -833,11 +849,13 @@ function ContinueRow({
   onClick,
   emergency = false,
   disabled = false,
+  showArrow = true,
 }: {
   label: string;
   onClick: () => void;
   emergency?: boolean;
   disabled?: boolean;
+  showArrow?: boolean;
 }) {
   return (
     // Phones: pinned to the bottom of the screen (above the home indicator) while the list scrolls.
@@ -852,7 +870,7 @@ function ContinueRow({
         className="w-full lg:min-h-11 lg:w-auto lg:min-w-44"
       >
         <span>{label}</span>
-        <ArrowRightIcon className="arrow-travel h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+        {showArrow ? <ArrowRightIcon className="arrow-travel h-4.5 w-4.5 shrink-0" aria-hidden="true" /> : null}
       </Button>
     </div>
   );
@@ -928,12 +946,21 @@ export function HealthCheckExplorer() {
   const [stepId, setStepId] = useState<StepId>("area");
   const [forWhom, setForWhom] = useState<ForWhom>("self");
   const [bodyProfile, setBodyProfile] = useState<BodyAnatomyProfile>("general");
+  const {
+    profile: savedHealthProfile,
+    saveProfile: saveHealthProfile,
+    clearProfile: clearHealthProfile,
+  } = usePersonalHealthProfile();
+  const [qrHealthProfile, setQrHealthProfile] = useState<PersonalHealthProfile | null>(null);
+  const effectiveHealthProfile = qrHealthProfile ?? savedHealthProfile;
+  const healthProfileCopy = HEALTH_PROFILE_COPY[activeLang] ?? HEALTH_PROFILE_COPY.ro;
   const [selectedPart, setSelectedPart] = useState<CheckAreaId | null>(null);
   const [detail, setDetail] = useState<{ subRegion: SubRegionId; side: Side } | null>(null);
   /** The side came from a tap on the left or right of the body, so it is not asked again. */
   const [sideFromBody, setSideFromBody] = useState(false);
   const [selectedSymptom, setSelectedSymptom] = useState<SymptomChoice | null>(null);
   const [extraSymptoms, setExtraSymptoms] = useState<SymptomChoice[]>([]);
+  const [extraAreaPicker, setExtraAreaPicker] = useState<CheckAreaId | null>(null);
   const [otherChosen, setOtherChosen] = useState(false);
   const [severity, setSeverity] = useState<SeverityId | null>(null);
   const [duration, setDuration] = useState<DurationId | null>(null);
@@ -941,6 +968,13 @@ export function HealthCheckExplorer() {
   const [speakingCardId, setSpeakingCardId] = useState<string | null>(null);
   const [showEmergencyOverlay, setShowEmergencyOverlay] = useState(false);
   const [doctorOpen, setDoctorOpen] = useState(false);
+  const [mediatorModalOpen, setMediatorModalOpen] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
+
+  function handleOpenMediatorModal(event: ReactMouseEvent<HTMLElement>) {
+    event.preventDefault();
+    setMediatorModalOpen(true);
+  }
   const [sheetCopied, setSheetCopied] = useState(false);
   const [restoredFromQr, setRestoredFromQr] = useState(false);
   const originUrl = useSyncExternalStore(
@@ -1031,7 +1065,17 @@ export function HealthCheckExplorer() {
     ? [...predictedPartition.primary, ...predictedPartition.secondary]
     : predictedPartition.primary;
   const extraCandidates = predictedPartition.primary.filter((s) => s.id !== selectedSymptom?.id);
-  const hasExtrasStep = !selectedPart || extraCandidates.length > 0;
+  const otherAreaChoices = AREA_CHOICES.filter((area) => area !== selectedPart);
+  const otherAreaSymptoms: SymptomChoice[] = extraAreaPicker
+    ? (extraAreaPicker === "mind"
+        ? dict.mentalSymptoms || []
+        : isBodyPartId(extraAreaPicker)
+          ? dict.symptoms[extraAreaPicker] || []
+          : []
+      ).filter((s) => s.id !== selectedSymptom?.id)
+    : [];
+  // Always offer the "Do you also have" step so users can combine symptoms across any body area (e.g. headache + stomachache).
+  const hasExtrasStep = true;
 
   const isDesktop = useIsDesktop();
   /** A phone showing the list only: no body on screen to tap or to name. */
@@ -1158,7 +1202,7 @@ export function HealthCheckExplorer() {
         : (currentDict.mentalSymptoms ?? []);
       const primarySym = regionSyms.find((s) => s.id === parsed.symptomId) ?? null;
       const extraSyms = parsed.extraSymptomIds
-        .map((id) => regionSyms.find((s) => s.id === id) ?? null)
+        .map((id) => findSymptomAcrossAreas(currentDict, id))
         .filter((s): s is SymptomChoice => Boolean(s));
       if (primarySym) {
         const isEm = [primarySym, ...extraSyms].some((s) => isAcuteSurgicalOrEmergency(s));
@@ -1167,13 +1211,7 @@ export function HealthCheckExplorer() {
               (sub) => !(parsed.forWhom === "child" && parsed.bodyProfile !== "female" && FEMALE_ONLY_SUB_REGIONS.has(sub)),
             )
           : [];
-        const partition = predictSymptomsForSelection(
-          isBodyPartId(parsed.part) ? parsed.part : null,
-          parsed.subRegion,
-          regionSyms,
-          isAcuteSurgicalOrEmergency,
-        );
-        const hasEx = partition.primary.filter((s) => s.id !== primarySym.id).length > 0;
+        const hasEx = true;
         let restoredStack: StepId[];
         if (isEm) {
           restoredStack = ["area", ...(spots.length > 0 ? (["spot"] as const) : []), "symptom", "result"];
@@ -1230,6 +1268,7 @@ export function HealthCheckExplorer() {
           setExtraSymptoms(extraSyms);
           setSeverity(parsed.severity);
           setDuration(parsed.duration);
+          if (parsed.healthProfile) setQrHealthProfile(parsed.healthProfile);
           if (parsed.fromQr) setRestoredFromQr(true);
           setShownStepId(targetStepId);
           setStepId(targetStepId);
@@ -1619,12 +1658,28 @@ export function HealthCheckExplorer() {
     }
   }
 
+  function handleHealthProfileChange(next: PersonalHealthProfile) {
+    clearQrIfNeeded();
+    setQrHealthProfile(null);
+    saveHealthProfile(next);
+    if (next.pregnant) {
+      setBodyProfile("female");
+    }
+  }
+
+  function handleHealthProfileClear() {
+    clearQrIfNeeded();
+    setQrHealthProfile(null);
+    clearHealthProfile();
+  }
+
   function handleSelectPart(partId: CheckAreaId) {
     clearQrIfNeeded();
     if (partId !== selectedPart) {
       setDetail(null);
       setSelectedSymptom(null);
       setExtraSymptoms([]);
+      setExtraAreaPicker(null);
       setExtrasExpanded(false);
       setOtherChosen(false);
       setSeverity(null);
@@ -1686,7 +1741,9 @@ export function HealthCheckExplorer() {
       if (selectedSymptom && !validPrimaryIds.has(selectedSymptom.id)) {
         setSelectedSymptom(null);
       }
-      setExtraSymptoms((prev) => prev.filter((s) => validPrimaryIds.has(s.id)));
+      setExtraSymptoms((prev) =>
+        prev.filter((s) => getAreaFromSymptomId(s.id) !== partId || validPrimaryIds.has(s.id)),
+      );
     }
   }
 
@@ -1730,8 +1787,6 @@ export function HealthCheckExplorer() {
     clearQrIfNeeded();
     setSeverity(key);
     if (isDesktop) {
-      // One screen asks both: move on only once both are answered and nothing optional is left.
-      if (byPointer && duration && extraCandidates.length === 0) advanceSoon(stepRef.current, "result", 420);
       return;
     }
     if (byPointer) {
@@ -1743,11 +1798,10 @@ export function HealthCheckExplorer() {
     clearQrIfNeeded();
     setDuration(key);
     if (isDesktop) {
-      if (byPointer && severity && extraCandidates.length === 0) advanceSoon(stepRef.current, "result", 420);
       return;
     }
     if (byPointer) {
-      advanceSoon("duration", extraCandidates.length > 0 ? "extras" : "result");
+      advanceSoon("duration", "extras");
     }
   }
 
@@ -1801,6 +1855,8 @@ export function HealthCheckExplorer() {
     setDetail(null);
     setSelectedSymptom(null);
     setExtraSymptoms([]);
+    setExtraAreaPicker(null);
+    setQrHealthProfile(null);
     setExtrasExpanded(false);
     setOtherChosen(false);
     setSeverity(null);
@@ -1836,8 +1892,21 @@ export function HealthCheckExplorer() {
   const topicMapping = selectedPart
     ? getTopicForSymptom(selectedPart, selectedSymptom?.id, activeLang, detail?.subRegion)
     : null;
-  const careLevel =
-    severity && duration ? getCareLevel(severity, duration, allSymptoms.map((s) => s.id), forWhom) : null;
+  const urgencyEval =
+    severity && duration
+      ? evaluatePersonalizedUrgency(
+          severity,
+          duration,
+          allSymptoms.map((s) => s.id),
+          forWhom,
+          effectiveHealthProfile,
+        )
+      : null;
+  const careLevel = urgencyEval?.level ?? null;
+  const urgencyReasons = urgencyEval?.reasons ?? [];
+  const healthContextSummary = hasPersonalHealthProfile(effectiveHealthProfile)
+    ? formatHealthProfileSummary(effectiveHealthProfile, activeLang)
+    : undefined;
 
   const detailLabel =
     detail && selectedPart
@@ -1845,12 +1914,23 @@ export function HealthCheckExplorer() {
           detail.side === "Left" ? `, ${c.left}` : detail.side === "Right" ? `, ${c.right}` : ""
         }`
       : null;
-  const areaLabel =
-    selectedPart === "mind"
-      ? dict.mentalArea.title
-      : isBodyPartId(selectedPart)
-        ? dict.bodyParts[selectedPart].title
-        : null;
+  const getLocalizedAreaTitle = (d: ReturnType<typeof getHealthCheckTranslations>, part: CheckAreaId) =>
+    part === "mind" ? d.mentalArea.title : d.bodyParts[part].title;
+  const areaLabel = selectedPart ? getLocalizedAreaTitle(dict, selectedPart) : null;
+  const distinctAreaIds = selectedPart
+    ? Array.from(
+        new Set<CheckAreaId>([
+          selectedPart,
+          ...allSymptoms
+            .map((s) => getAreaFromSymptomId(s.id))
+            .filter((area): area is CheckAreaId => Boolean(area)),
+        ]),
+      )
+    : [];
+  const allAreasLabel =
+    distinctAreaIds.length > 0
+      ? distinctAreaIds.map((area) => getLocalizedAreaTitle(dict, area)).join(", ")
+      : null;
 
   const visceralFocus =
     STEP_RANK[stepId] >= STEP_RANK.symptom
@@ -1996,17 +2076,19 @@ export function HealthCheckExplorer() {
     if (STEP_RANK[stepId] > STEP_RANK.duration && duration && !isEmergency) {
       trailItems.push({
         key: "duration",
-        label: dict.duration[duration].label,
+        label:
+          stepId === "result" && extraSymptoms.length > 0 && hasExtrasStep
+            ? `${dict.duration[duration].label}, +${extraSymptoms.length}`
+            : dict.duration[duration].label,
         target: "duration",
       });
+    } else if (stepId === "result" && extraSymptoms.length > 0 && hasExtrasStep && !isEmergency) {
+      trailItems.push({
+        key: "extras",
+        label: `${c.alsoFeel}: +${extraSymptoms.length}`,
+        target: "extras",
+      });
     }
-  }
-  if (!isDesktop && stepId === "result" && extraSymptoms.length > 0 && hasExtrasStep && !isEmergency) {
-    trailItems.push({
-      key: "extras",
-      label: `+${extraSymptoms.length}`,
-      target: "extras",
-    });
   }
 
   function spokenParts(): string[] {
@@ -2034,6 +2116,9 @@ export function HealthCheckExplorer() {
       if (isEmergency) parts.push(dict.ui.emergency.description);
       else if (careLevel) parts.push(careIntro);
       if (forWhom === "child") parts.push(c.childNote);
+      if (!isEmergency && urgencyReasons.length > 0) {
+        for (const reason of urgencyReasons) parts.push(healthProfileCopy.urgencyReasons[reason]);
+      }
       if (!isEmergency && careLevel) {
         // The advice itself, not only its heading: home care, where to go, and what it may mean.
         if (careLevel === "low" && selectedSymptom?.selfCareTip) parts.push(c.selfCare, selectedSymptom.selfCareTip);
@@ -2081,12 +2166,11 @@ export function HealthCheckExplorer() {
 
   type Dict = ReturnType<typeof getHealthCheckTranslations>;
   function findIn(d: Dict, symptom: SymptomChoice | null) {
-    if (!symptom || !selectedPart) return null;
-    const list = selectedPart === "mind" ? d.mentalSymptoms : d.symptoms[selectedPart];
-    return list?.find((x) => x.id === symptom.id) ?? null;
+    if (!symptom) return null;
+    return findSymptomAcrossAreas(d, symptom.id);
   }
 
-  function doctorNotes(d: Dict, recLabel: string, child: string): string[] {
+  function doctorNotes(d: Dict, recLabel: string, child: string, noteLang: Lang): string[] {
     const notes: string[] = [];
     const urgent = findIn(d, urgentSymptom);
     if (isEmergency) {
@@ -2096,21 +2180,26 @@ export function HealthCheckExplorer() {
       notes.push(`${recLabel}: ${d.urgency[careLevel].title}`);
     }
     if (forWhom === "child") notes.push(child);
+    if (!isEmergency && urgencyReasons.length > 0) {
+      const profileCopy = HEALTH_PROFILE_COPY[noteLang] ?? HEALTH_PROFILE_COPY.ro;
+      for (const reason of urgencyReasons) {
+        notes.push(profileCopy.urgencyReasons[reason]);
+      }
+    }
     return notes;
   }
 
   function romanianSummary(): { rows: SummaryRow[]; notes: string[] } {
     const ro = getHealthCheckTranslations("ro");
+    const roHealthContext = hasPersonalHealthProfile(effectiveHealthProfile)
+      ? formatHealthProfileSummary(effectiveHealthProfile, "ro")
+      : undefined;
     const rows: SummaryRow[] = [
+      ...(roHealthContext ? [{ label: HEALTH_PROFILE_COPY.ro.summaryRowLabel, value: roHealthContext }] : []),
       ...(forWhom === "child" ? [{ label: "Pentru", value: COPY.ro.childRow }] : []),
       {
         label: ro.ui.areaLabel,
-        value:
-          selectedPart === "mind"
-            ? ro.mentalArea.title
-            : isBodyPartId(selectedPart)
-              ? ro.bodyParts[selectedPart].title
-              : "",
+        value: distinctAreaIds.map((area) => getLocalizedAreaTitle(ro, area)).join(", "),
       },
       ...(detail
         ? [
@@ -2129,7 +2218,7 @@ export function HealthCheckExplorer() {
       ...(severity ? [{ label: ro.ui.intensityLabel, value: ro.severity[severity].title }] : []),
       ...(duration ? [{ label: ro.ui.durationLabel, value: ro.duration[duration].label }] : []),
     ];
-    return { rows, notes: doctorNotes(ro, COPY.ro.recommendationGiven, COPY.ro.childRow) };
+    return { rows, notes: doctorNotes(ro, COPY.ro.recommendationGiven, COPY.ro.childRow, "ro") };
   }
 
   const roDict = getHealthCheckTranslations("ro");
@@ -2157,6 +2246,9 @@ export function HealthCheckExplorer() {
           duration,
           forWhom,
           bodyProfile,
+          healthProfile: hasPersonalHealthProfile(effectiveHealthProfile)
+            ? effectiveHealthProfile
+            : null,
         }
       : null;
   // Kept for this tab so Back from the map finds the result again (see readSavedResult).
@@ -2280,13 +2372,21 @@ export function HealthCheckExplorer() {
             {c.bodyGeneralHelper}
           </p>
         )}
+        <PersonalHealthStatusPanel
+          lang={activeLang}
+          profile={effectiveHealthProfile}
+          onChange={handleHealthProfileChange}
+          onClear={handleHealthProfileClear}
+          variant="compact"
+          showPregnancy
+        />
       </div>
     );
   };
 
   async function handleCopyDiagnosticSheet() {
     const lines: string[] = [
-      `${dict.ui.step4Question} — RediHealth`,
+      `${dict.ui.step4Question} - RediHealth`,
       dict.ui.step4Prompt,
       "",
     ];
@@ -2307,11 +2407,18 @@ export function HealthCheckExplorer() {
     }
     lines.push("");
     lines.push(`${c.summaryFold}:`);
-    if (areaLabel) lines.push(`- ${dict.ui.areaLabel}: ${areaLabel}${forWhom === "child" ? ` (${c.childRow})` : ""}`);
+    if (healthContextSummary) lines.push(`- ${healthProfileCopy.summaryRowLabel}: ${healthContextSummary}`);
+    if (allAreasLabel) lines.push(`- ${dict.ui.areaLabel}: ${allAreasLabel}${forWhom === "child" ? ` (${c.childRow})` : ""}`);
     if (detailLabel) lines.push(`- ${c.exactSpot}: ${detailLabel}`);
     if (allSymptoms.length > 0) lines.push(`- ${dict.ui.symptomLabel}: ${allSymptoms.map((s) => s.title).join(", ")}`);
     if (severity) lines.push(`- ${dict.ui.severityHeading}: ${dict.severity[severity].title}`);
     if (duration) lines.push(`- ${dict.ui.durationHeading}: ${dict.duration[duration].label}`);
+    if (!isEmergency && urgencyReasons.length > 0) {
+      lines.push("");
+      for (const reason of urgencyReasons) {
+        lines.push(`- ${healthProfileCopy.urgencyReasons[reason]}`);
+      }
+    }
     if (reproduceUrl) {
       lines.push("");
       lines.push(reproduceUrl);
@@ -2591,12 +2698,14 @@ export function HealthCheckExplorer() {
             </div>
 
             {trailItems.length > 0 && (
-              // One quiet line of earlier answers, each a link back to that question. Full labels; when
-              // they do not fit, the line scrolls sideways (snapped to the latest) and fades at the edge.
-              <nav aria-label={c.selectedTrailLabel} className="mt-2">
-                <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-meta text-muted-foreground">
+              // One line of earlier answers, each a link back to that question. Scrolls sideways cleanly on narrow screens.
+              <nav
+                aria-label={c.selectedTrailLabel}
+                className="mt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <ol className="flex items-center gap-x-1 text-meta text-muted-foreground">
                   {trailItems.map((item, index) => (
-                    <li key={item.key} className="swap-in flex min-w-0 max-w-full items-center">
+                    <li key={item.key} className="swap-in flex shrink-0 items-center">
                       {index > 0 && (
                         <span aria-hidden="true" className="mx-1.5 text-muted-foreground/50">
                           ›
@@ -2605,7 +2714,7 @@ export function HealthCheckExplorer() {
                       <button
                         type="button"
                         onClick={() => goToStep(item.target)}
-                        className="group press-row -my-1.5 inline-flex min-h-11 items-center rounded-md max-w-full py-1.5 font-medium whitespace-nowrap text-sapphire transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="group press-row -my-1.5 inline-flex min-h-11 items-center rounded-md py-1.5 font-medium whitespace-nowrap text-sapphire transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="max-w-[11rem] truncate sm:max-w-[16rem]">{item.label}</span>
                       </button>
@@ -2769,7 +2878,7 @@ export function HealthCheckExplorer() {
                     className="rounded-xl border border-border/80 bg-card p-3 lg:bg-muted/45"
                   >
                     <p className="text-meta font-medium text-muted-foreground">{c.sideLabel}</p>
-                    <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:bg-background/90 lg:ring-1 lg:ring-border/80">
+                    <div className="mt-2 flex flex-wrap gap-1 rounded-xl bg-muted p-1 lg:bg-background/90 lg:ring-1 lg:ring-border/80">
                       {(
                         [
                           { id: "Center", label: c.bothSides },
@@ -2787,7 +2896,7 @@ export function HealthCheckExplorer() {
                             aria-keyshortcuts={hotkey}
                             data-hotkey={hotkey}
                             onClick={() => handleSelectSpotSide(detail.subRegion, opt.id)}
-                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2.5 text-body font-medium w-full whitespace-nowrap sm:px-3 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                            className={`flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2.5 text-body font-medium whitespace-nowrap sm:px-3 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                               active
                                 ? "bg-card text-sapphire font-semibold shadow-2xs ring-1 ring-border lg:border lg:border-sapphire lg:bg-sapphire-soft/60 lg:text-sapphire lg:ring-0"
                                 : "text-muted-foreground hover:bg-card/70 hover:text-foreground"
@@ -2808,6 +2917,7 @@ export function HealthCheckExplorer() {
             {/* Main symptom */}
             {viewStep === "symptom" && (
               <div className="mt-4 space-y-3">
+                <p className="text-meta text-muted-foreground">{c.multiSymptomHint}</p>
                 <div
                   role="radiogroup"
                   aria-labelledby={`${baseId}-q`}
@@ -2900,6 +3010,7 @@ export function HealthCheckExplorer() {
                         variant="outline"
                         size="lg"
                         className="w-full sm:w-auto"
+                        onClick={handleOpenMediatorModal}
                       >
                         <span>{dict.ui.requestMediatorHelp}</span>
                       </Button>
@@ -2911,6 +3022,7 @@ export function HealthCheckExplorer() {
                     label={isEmergency ? dict.ui.finishButton : dict.ui.nextButton}
                     onClick={() => goToStep(isEmergency ? "result" : "severity")}
                     emergency={isEmergency}
+                    showArrow={!isEmergency}
                   />
                 ) : null}
               </div>
@@ -3009,75 +3121,171 @@ export function HealthCheckExplorer() {
                   </div>
                 </div>
 
-                {extraCandidates.length > 0 && (
-                  <div className="rounded-xl border border-border/80 bg-muted/35">
-                    <button
-                      type="button"
-                      aria-expanded={extrasExpanded}
-                      aria-controls={`${baseId}-also-panel`}
-                      onClick={() => setExtrasExpanded((prev) => !prev)}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <span className="min-w-0 flex items-center gap-2">
-                        <span id={`${baseId}-also`} className="text-body font-semibold text-foreground">
-                          {c.alsoFeel}
-                        </span>
-                        {extraSymptoms.length > 0 ? (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-sapphire-soft px-1.5 text-meta font-semibold text-sapphire tabular-nums">
-                            {extraSymptoms.length}
-                          </span>
-                        ) : (
-                          <span className="truncate text-meta font-normal text-muted-foreground">
-                            {c.alsoFeelHint}
-                          </span>
-                        )}
+                <div className="rounded-xl border border-border/80 bg-muted/35">
+                  <button
+                    type="button"
+                    aria-expanded={extrasExpanded}
+                    aria-controls={`${baseId}-also-panel`}
+                    onClick={() => setExtrasExpanded((prev) => !prev)}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="min-w-0 flex items-center gap-2">
+                      <span id={`${baseId}-also`} className="text-body font-semibold text-foreground">
+                        {c.alsoFeel}
                       </span>
-                      <ChevronRightIcon
-                        aria-hidden="true"
-                        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none ${
-                          extrasExpanded ? "rotate-90" : ""
-                        }`}
-                      />
-                    </button>
+                      {extraSymptoms.length > 0 ? (
+                        <span className="text-meta font-semibold text-sapphire tabular-nums">
+                          ({extraSymptoms.length})
+                        </span>
+                      ) : (
+                        <span className="truncate text-meta font-normal text-muted-foreground">
+                          {c.alsoFeelHint}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none ${
+                        extrasExpanded ? "rotate-90" : ""
+                      }`}
+                    />
+                  </button>
 
-                    {extrasExpanded && (
-                      <div
-                        id={`${baseId}-also-panel`}
-                        role="group"
-                        aria-labelledby={`${baseId}-also`}
-                        className="grid grid-cols-1 gap-2 border-t border-border/70 p-2.5 sm:grid-cols-2"
-                      >
-                        {extraCandidates.map((symptom) => {
-                          const checked = extraSymptoms.some((s) => s.id === symptom.id);
-                          const urgent = isAcuteSurgicalOrEmergency(symptom);
-                          return (
-                            <button
-                              key={symptom.id}
-                              type="button"
-                              aria-pressed={checked}
-                              title={symptom.description}
-                              onClick={() => toggleExtra(symptom)}
-                              className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg w-full justify-start whitespace-nowrap border px-3 py-2 text-left text-body font-medium transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                                checked
-                                  ? urgent
-                                    ? "border-primary bg-primary text-white press-solid"
-                                    : "border-sapphire bg-sapphire text-white press-solid"
-                                  : urgent
-                                    ? "border-primary/40 bg-primary-soft/30 text-primary press-row hover:border-primary/60"
-                                    : "border-border-control/75 bg-card text-foreground press-row hover:border-sapphire/50 hover:bg-sapphire-soft/25"
-                              }`}
-                            >
-                              <span aria-hidden="true" className="w-4 shrink-0 text-center text-meta font-semibold">
-                                {checked ? "✓" : "+"}
-                              </span>
-                              <span className="min-w-0 truncate">{symptom.title}</span>
-                            </button>
-                          );
-                        })}
+                  {extrasExpanded && (
+                    <div
+                      id={`${baseId}-also-panel`}
+                      role="group"
+                      aria-labelledby={`${baseId}-also`}
+                      className="space-y-3 border-t border-border/70 p-2.5"
+                    >
+                      {extraSymptoms.length > 0 && (
+                        <div>
+                          <p className="mb-1.5 text-meta font-medium text-muted-foreground">
+                            {c.selectedExtrasLabel}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {extraSymptoms.map((symptom) => {
+                              const symArea = getAreaFromSymptomId(symptom.id);
+                              const symAreaTitle = symArea ? getLocalizedAreaTitle(dict, symArea) : null;
+                              return (
+                                <button
+                                  key={`chosen-${symptom.id}`}
+                                  type="button"
+                                  onClick={() => toggleExtra(symptom)}
+                                  aria-label={`${c.removeSymptomAria}: ${symptom.title}`}
+                                  className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-sapphire bg-sapphire-soft/75 px-3 py-1.5 text-meta font-semibold text-foreground transition-colors duration-[var(--dur-fast)] hover:bg-sapphire-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <span className="truncate">
+                                    {symptom.title}
+                                    {symAreaTitle && symArea !== selectedPart ? ` (${symAreaTitle})` : ""}
+                                  </span>
+                                  <CloseIcon className="h-3.5 w-3.5 shrink-0 text-sapphire" aria-hidden="true" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {extraCandidates.length > 0 && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {extraCandidates.map((symptom) => {
+                            const checked = extraSymptoms.some((s) => s.id === symptom.id);
+                            const urgent = isAcuteSurgicalOrEmergency(symptom);
+                            return (
+                              <button
+                                key={symptom.id}
+                                type="button"
+                                aria-pressed={checked}
+                                title={symptom.description}
+                                onClick={() => toggleExtra(symptom)}
+                                className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg w-full justify-start whitespace-nowrap border px-3 py-2 text-left text-body font-medium transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                                  checked
+                                    ? urgent
+                                      ? "border-primary bg-primary text-white press-solid"
+                                      : "border-sapphire bg-sapphire text-white press-solid"
+                                    : urgent
+                                      ? "border-primary/40 bg-primary-soft/30 text-primary press-row hover:border-primary/60"
+                                      : "border-border-control/75 bg-card text-foreground press-row hover:border-sapphire/50 hover:bg-sapphire-soft/25"
+                                }`}
+                              >
+                                <span aria-hidden="true" className="w-4 shrink-0 text-center text-meta font-semibold">
+                                  {checked ? "✓" : "+"}
+                                </span>
+                                <span className="min-w-0 truncate">{symptom.title}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Cross-area multi-symptom picker (e.g. headache + stomachache) */}
+                      <div className="border-t border-border/70 pt-2.5">
+                        <p className="mb-2 text-meta font-semibold text-foreground">{c.addFromOtherArea}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {otherAreaChoices.map((areaId) => {
+                            const active = extraAreaPicker === areaId;
+                            const chosenCount = extraSymptoms.filter(
+                              (s) => getAreaFromSymptomId(s.id) === areaId,
+                            ).length;
+                            return (
+                              <button
+                                key={`other-area-${areaId}`}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setExtraAreaPicker(active ? null : areaId)}
+                                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-meta font-semibold whitespace-nowrap transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
+                                  active
+                                    ? "border-sapphire bg-sapphire text-white"
+                                    : chosenCount > 0
+                                      ? "border-sapphire/60 bg-sapphire-soft/60 text-foreground hover:bg-sapphire-soft"
+                                      : "border-border-control/75 bg-card text-foreground hover:border-sapphire/50 hover:bg-sapphire-soft/25"
+                                }`}
+                              >
+                                <span>{getLocalizedAreaTitle(dict, areaId)}</span>
+                                {chosenCount > 0 && (
+                                  <span className="tabular-nums">({chosenCount})</span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {extraAreaPicker && otherAreaSymptoms.length > 0 && (
+                          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {otherAreaSymptoms.map((symptom) => {
+                              const checked = extraSymptoms.some((s) => s.id === symptom.id);
+                              const urgent = isAcuteSurgicalOrEmergency(symptom);
+                              return (
+                                <button
+                                  key={`cross-${symptom.id}`}
+                                  type="button"
+                                  aria-pressed={checked}
+                                  title={symptom.description}
+                                  onClick={() => toggleExtra(symptom)}
+                                  className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg w-full justify-start whitespace-nowrap border px-3 py-2 text-left text-body font-medium transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                                    checked
+                                      ? urgent
+                                        ? "border-primary bg-primary text-white press-solid"
+                                        : "border-sapphire bg-sapphire text-white press-solid"
+                                      : urgent
+                                        ? "border-primary/40 bg-primary-soft/30 text-primary press-row hover:border-primary/60"
+                                        : "border-border-control/75 bg-card text-foreground press-row hover:border-sapphire/50 hover:bg-sapphire-soft/25"
+                                  }`}
+                                >
+                                  <span aria-hidden="true" className="w-4 shrink-0 text-center text-meta font-semibold">
+                                    {checked ? "✓" : "+"}
+                                  </span>
+                                  <span className="min-w-0 truncate">{symptom.title}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
 
                 <ContinueRow
                   label={
@@ -3086,6 +3294,7 @@ export function HealthCheckExplorer() {
                   onClick={() => goToStep("result")}
                   emergency={isEmergency}
                   disabled={!severity || !duration}
+                  showArrow={false}
                 />
               </div>
             )}
@@ -3143,43 +3352,135 @@ export function HealthCheckExplorer() {
 
                 {duration && (
                   <ContinueRow
-                    label={extraCandidates.length > 0 ? dict.ui.nextButton : dict.ui.finishButton}
-                    onClick={() => goToStep(extraCandidates.length > 0 ? "extras" : "result")}
+                    label={dict.ui.nextButton}
+                    onClick={() => goToStep("extras")}
                   />
                 )}
               </div>
             )}
 
-            {/* Phones: anything else (optional) */}
+            {/* Phones: anything else (optional — same area or any other body area) */}
             {viewStep === "extras" && (
-              <div className="mt-4 space-y-3">
-                <div className={`grid grid-cols-1 ${optionGroup}`}>
-                  {extraCandidates.map((symptom) => {
-                    const checked = extraSymptoms.some((s) => s.id === symptom.id);
-                    const urgent = isAcuteSurgicalOrEmergency(symptom);
-                    return (
-                      <label
-                        key={symptom.id}
-                        className={`${groupedRowInset} flex min-h-[3.25rem] cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] active:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring ${
-                          checked ? (urgent ? "bg-primary-soft/40" : "bg-sapphire-soft/40") : urgent ? "bg-primary-soft/15" : ""
-                        }`}
-                      >
-                        <SymptomPictogram symptomId={symptom.id} urgent={urgent} checked={checked} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-body font-semibold leading-snug text-foreground">
-                            {urgent ? <span className="text-primary">{dict.ui.urgentBadge}: </span> : null}
-                            {symptom.title}
+              <div className="mt-4 space-y-4">
+                {extraSymptoms.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-meta font-medium text-muted-foreground">
+                      {c.selectedExtrasLabel}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {extraSymptoms.map((symptom) => {
+                        const symArea = getAreaFromSymptomId(symptom.id);
+                        const symAreaTitle = symArea ? getLocalizedAreaTitle(dict, symArea) : null;
+                        return (
+                          <button
+                            key={`mobile-chosen-${symptom.id}`}
+                            type="button"
+                            onClick={() => toggleExtra(symptom)}
+                            aria-label={`${c.removeSymptomAria}: ${symptom.title}`}
+                            className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-sapphire bg-sapphire-soft/75 px-3 py-1.5 text-meta font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <span className="truncate">
+                              {symptom.title}
+                              {symAreaTitle && symArea !== selectedPart ? ` (${symAreaTitle})` : ""}
+                            </span>
+                            <CloseIcon className="h-3.5 w-3.5 shrink-0 text-sapphire" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {extraCandidates.length > 0 && (
+                  <div className={`grid grid-cols-1 ${optionGroup}`}>
+                    {extraCandidates.map((symptom) => {
+                      const checked = extraSymptoms.some((s) => s.id === symptom.id);
+                      const urgent = isAcuteSurgicalOrEmergency(symptom);
+                      return (
+                        <label
+                          key={symptom.id}
+                          className={`${groupedRowInset} flex min-h-[3.25rem] cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] active:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring ${
+                            checked ? (urgent ? "bg-primary-soft/40" : "bg-sapphire-soft/40") : urgent ? "bg-primary-soft/15" : ""
+                          }`}
+                        >
+                          <SymptomPictogram symptomId={symptom.id} urgent={urgent} checked={checked} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-body font-semibold leading-snug text-foreground">
+                              {urgent ? <span className="text-primary">{dict.ui.urgentBadge}: </span> : null}
+                              {symptom.title}
+                            </span>
                           </span>
-                        </span>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleExtra(symptom)}
-                          className="h-5 w-5 shrink-0 accent-[var(--color-sapphire)] focus-visible:outline-none"
-                        />
-                      </label>
-                    );
-                  })}
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleExtra(symptom)}
+                            className="h-5 w-5 shrink-0 accent-[var(--color-sapphire)] focus-visible:outline-none"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-border/80 bg-card p-3">
+                  <p className="mb-2 text-meta font-semibold text-foreground">{c.addFromOtherArea}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {otherAreaChoices.map((areaId) => {
+                      const active = extraAreaPicker === areaId;
+                      const chosenCount = extraSymptoms.filter(
+                        (s) => getAreaFromSymptomId(s.id) === areaId,
+                      ).length;
+                      return (
+                        <button
+                          key={`mobile-other-area-${areaId}`}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setExtraAreaPicker(active ? null : areaId)}
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-meta font-semibold whitespace-nowrap transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
+                            active
+                              ? "border-sapphire bg-sapphire text-white"
+                              : chosenCount > 0
+                                ? "border-sapphire/60 bg-sapphire-soft/60 text-foreground"
+                                : "border-border-control/75 bg-card text-foreground"
+                          }`}
+                        >
+                          <span>{getLocalizedAreaTitle(dict, areaId)}</span>
+                          {chosenCount > 0 && <span className="tabular-nums">({chosenCount})</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {extraAreaPicker && otherAreaSymptoms.length > 0 && (
+                    <div className="mt-3 divide-y divide-border overflow-hidden rounded-lg border border-border">
+                      {otherAreaSymptoms.map((symptom) => {
+                        const checked = extraSymptoms.some((s) => s.id === symptom.id);
+                        const urgent = isAcuteSurgicalOrEmergency(symptom);
+                        return (
+                          <label
+                            key={`mobile-cross-${symptom.id}`}
+                            className={`flex min-h-[3.25rem] cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors duration-[var(--dur-fast)] active:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring ${
+                              checked ? (urgent ? "bg-primary-soft/40" : "bg-sapphire-soft/40") : urgent ? "bg-primary-soft/15" : "bg-card"
+                            }`}
+                          >
+                            <SymptomPictogram symptomId={symptom.id} urgent={urgent} checked={checked} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-body font-semibold leading-snug text-foreground">
+                                {urgent ? <span className="text-primary">{dict.ui.urgentBadge}: </span> : null}
+                                {symptom.title}
+                              </span>
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleExtra(symptom)}
+                              className="h-5 w-5 shrink-0 accent-[var(--color-sapphire)] focus-visible:outline-none"
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <ContinueRow
@@ -3188,6 +3489,7 @@ export function HealthCheckExplorer() {
                   }
                   onClick={() => goToStep("result")}
                   emergency={isEmergency}
+                  showArrow={false}
                 />
               </div>
             )}
@@ -3218,7 +3520,12 @@ export function HealthCheckExplorer() {
                         )}
                         {/* 112 stays first and red; whole buttons stack on phones and wrap from sm. */}
                         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-                          <Button href="tel:112" variant="primary" size="lg">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="lg"
+                            onClick={() => setDialerOpen(true)}
+                          >
                             <PhoneIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
                             <span className="min-w-0 truncate">{dict.ui.emergency.call112Now}</span>
                           </Button>
@@ -3246,15 +3553,35 @@ export function HealthCheckExplorer() {
                           <div
                             className={
                               careLevel === "high"
-                                ? "rounded-2xl bg-amber-care-soft/55 p-5 sm:p-6 dark:bg-amber-care/15"
+                                ? "rounded-2xl border border-amber-care-border/70 bg-amber-care-soft/55 p-5 sm:p-6 dark:border-amber-care/40 dark:bg-amber-care/15"
                                 : softPanel
                             }
                           >
                             <p className="text-body text-foreground">{careIntro}</p>
                             {forWhom === "child" && (
-                              <p className="mt-3 rounded-xl bg-amber-care-soft/80 px-3.5 py-2.5 text-body font-medium text-foreground dark:bg-amber-care/20">
+                              <p
+                                className={`mt-3 border-t pt-3 text-body font-medium text-foreground ${
+                                  careLevel === "high"
+                                    ? "border-amber-care-border/50 dark:border-amber-care/35"
+                                    : "border-sapphire/20 dark:border-sapphire-border/25"
+                                }`}
+                              >
                                 {c.childNote}
                               </p>
+                            )}
+                            {urgencyReasons.length > 0 && (
+                              <ul
+                                data-testid="personalized-urgency-reasons"
+                                className={`mt-3 space-y-2 border-t pt-3 text-body font-medium text-foreground ${
+                                  careLevel === "high"
+                                    ? "border-amber-care-border/50 dark:border-amber-care/35"
+                                    : "border-sapphire/20 dark:border-sapphire-border/25"
+                                }`}
+                              >
+                                {urgencyReasons.map((reason) => (
+                                  <li key={reason}>{healthProfileCopy.urgencyReasons[reason]}</li>
+                                ))}
+                              </ul>
                             )}
                           </div>
 
@@ -3276,6 +3603,11 @@ export function HealthCheckExplorer() {
                                   variant={index === 0 ? "action" : "outline"}
                                   size="lg"
                                   className="w-full sm:w-auto"
+                                  onClick={
+                                    action.key === "mediator"
+                                      ? handleOpenMediatorModal
+                                      : undefined
+                                  }
                                 >
                                   {action.place && <PinIcon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />}
                                   <span>{action.label}</span>
@@ -3320,12 +3652,13 @@ export function HealthCheckExplorer() {
                     <TriageSummaryCard
                       bare
                       bodyArea={
-                        areaLabel
+                        allAreasLabel
                           ? forWhom === "child"
-                            ? `${areaLabel} (${c.childRow.toLowerCase()})`
-                            : areaLabel
+                            ? `${allAreasLabel} (${c.childRow.toLowerCase()})`
+                            : allAreasLabel
                           : ""
                       }
+                      healthContext={healthContextSummary}
                       anatomicalStructure={detailLabel ?? undefined}
                       painLocation={
                         isBodyPartId(selectedPart)
@@ -3347,7 +3680,7 @@ export function HealthCheckExplorer() {
                       romanianReproduceUrl={romanianReproduceUrl}
                       noteUrl={noteUrl}
                       romanianNoteUrl={romanianNoteUrl}
-                      doctorNotes={doctorNotes(dict, c.recommendationGiven, c.childRow)}
+                      doctorNotes={doctorNotes(dict, c.recommendationGiven, c.childRow, activeLang)}
                       doctorSymptom={allSymptoms.map((s) => s.label || s.title).join("; ") || undefined}
                       romanian={activeLang === "ro" ? undefined : romanianSummary()}
                       doctorOpen={doctorOpen}
@@ -3362,7 +3695,16 @@ export function HealthCheckExplorer() {
                   <p className="max-w-2xl text-body text-muted-foreground">
                     {dict.ui.disclaimer}
                   </p>
-                  <ResetControl label={dict.ui.resetButton} c={c} onConfirm={handleReset} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      href={withLangPrefix("/", activeLang)}
+                      variant="outline"
+                      size="md"
+                    >
+                      <span>{(AI_CHAT_CHROME_COPY[activeLang] ?? AI_CHAT_CHROME_COPY.ro).quickNav.backHome}</span>
+                    </Button>
+                    <ResetControl label={dict.ui.resetButton} c={c} onConfirm={handleReset} />
+                  </div>
                 </div>
               </div>
             )}
@@ -3371,60 +3713,81 @@ export function HealthCheckExplorer() {
         </section>
       </div>
 
-      {/* Emergency 112 Alert Dialog */}
-      {showEmergencyOverlay && urgentSymptom && (
-        <div className="hc-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
-          <div
-            ref={emergencyRef}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={`${baseId}-em-title`}
-            aria-describedby={`${baseId}-em-desc`}
-            className="hc-sheet w-full max-w-lg rounded-t-2xl border border-border bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-7"
-          >
-            <h3 id={`${baseId}-em-title`} className="text-title leading-snug text-foreground">
-              {dict.ui.emergency.title}
-            </h3>
-            <p id={`${baseId}-em-desc`} className="mt-2 text-body text-muted-foreground">
-              {dict.ui.emergency.description}
-            </p>
-            <p className="mt-3 text-body text-foreground">
-              <span className="font-medium text-primary">{dict.ui.emergency.whyEmergencyPrefix}</span>{" "}
-              {urgentSymptom.title}
-            </p>
-            {urgentSymptom.description && (
-              <p className="mt-1 text-body text-muted-foreground">{urgentSymptom.description}</p>
-            )}
-            <div className="mt-6 grid gap-2.5 sm:grid-cols-[1fr_auto]">
-              <Button
-                data-autofocus
-                href="tel:112"
-                variant="primary"
-                size="lg"
+      {/* Emergency 112 Alert Dialog — portaled to document.body so no sticky/blurred ancestor can clip it */}
+      {showEmergencyOverlay &&
+        urgentSymptom &&
+        (() => {
+          const emergencyOverlayNode = (
+            <div className="hc-backdrop fixed inset-0 z-[110] flex items-end justify-center bg-black/60 sm:items-center sm:p-4">
+              <div
+                ref={emergencyRef}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby={`${baseId}-em-title`}
+                aria-describedby={`${baseId}-em-desc`}
+                className="hc-sheet w-full max-w-lg rounded-t-2xl border border-border bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-7"
               >
-                <PhoneIcon className="h-5 w-5 shrink-0" />
-                <span className="min-w-0 truncate">{dict.ui.emergency.call112Now}</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={handleContinueFromEmergencyModal}
-              >
-                <span className="min-w-0 truncate">{dict.ui.emergency.continueReview}</span>
-              </Button>
+                <h3 id={`${baseId}-em-title`} className="text-title leading-snug text-foreground">
+                  {dict.ui.emergency.title}
+                </h3>
+                <p id={`${baseId}-em-desc`} className="mt-2 text-body text-muted-foreground">
+                  {dict.ui.emergency.description}
+                </p>
+                <p className="mt-3 text-body text-foreground">
+                  <span className="font-medium text-primary">{dict.ui.emergency.whyEmergencyPrefix}</span>{" "}
+                  {urgentSymptom.title}
+                </p>
+                {urgentSymptom.description && (
+                  <p className="mt-1 text-body text-muted-foreground">{urgentSymptom.description}</p>
+                )}
+                <div className="mt-6 grid gap-2.5 sm:grid-cols-[1fr_auto]">
+                  <Button
+                    data-autofocus
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    onClick={() => setDialerOpen(true)}
+                  >
+                    <PhoneIcon className="h-5 w-5 shrink-0" />
+                    <span className="min-w-0 truncate">{dict.ui.emergency.call112Now}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={handleContinueFromEmergencyModal}
+                  >
+                    <span className="min-w-0 truncate">{dict.ui.emergency.continueReview}</span>
+                  </Button>
+                </div>
+                {/* Below the two buttons, as plain text: a way out for a row tapped by mistake. */}
+                <button
+                  type="button"
+                  onClick={handleNotThisEmergency}
+                  className="-ml-2 mt-2 inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2 text-body font-medium text-sapphire underline decoration-sapphire/30 underline-offset-4 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:decoration-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {dict.ui.emergency.notThis}
+                </button>
+              </div>
             </div>
-            {/* Below the two buttons, as plain text: a way out for a row tapped by mistake. */}
-            <button
-              type="button"
-              onClick={handleNotThisEmergency}
-              className="-ml-2 mt-2 inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2 text-body font-medium text-sapphire underline decoration-sapphire/30 underline-offset-4 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:decoration-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {dict.ui.emergency.notThis}
-            </button>
-          </div>
-        </div>
-      )}
+          );
+          return typeof document === "undefined"
+            ? emergencyOverlayNode
+            : createPortal(emergencyOverlayNode, document.body);
+        })()}
+
+      <MediatorRequestModal
+        open={mediatorModalOpen}
+        onOpenChange={setMediatorModalOpen}
+        hideTrigger
+        defaultScenario={
+          allSymptoms.length > 0
+            ? allSymptoms.map((s) => s.title).join(", ")
+            : areaLabel || "health-check"
+        }
+      />
+
+      <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} />
     </div>
   );
 }

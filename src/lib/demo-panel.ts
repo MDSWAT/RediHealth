@@ -1,6 +1,7 @@
 import type { PatientItem, FollowupItem } from "./types/patient";
 import type { MedicalHelpRequestItem } from "./types/medical-request";
 import type { WorkerItem } from "./types/worker";
+import type { CareRecommendationRecord } from "./types/telemetry";
 import type { MeetItem } from "@/components/panel/MeetDashboard";
 import { filterLocalInbox, type InboxPage } from "./request-inbox";
 import { normalizePatientFromApi } from "./api-normalizers";
@@ -212,6 +213,55 @@ export class DemoPanelStore {
         if (followup) { followup.meeting_notes = meeting.notes; followup.meeting_transcript = meeting.transcript; }
       } else return fail("Unsupported demo method.", 405);
       return save({ success: true });
+    }
+    const recommendationPath = /^\/api\/meetings\/(\d+)\/publish-recommendation$/.exec(path);
+    if (recommendationPath) {
+      const meeting = draft.meetings.find((m) => m.id === recommendationPath[1] && patient(m.patient_id));
+      if (!meeting) return fail("Demo meeting not found.", 404);
+      if (method === "GET") return json({ recommendation: null });
+      if (method === "POST") {
+        const primaryDiagnosis = typeof body.primaryDiagnosis === "string" ? body.primaryDiagnosis.trim() : "";
+        const rawSteps = Array.isArray(body.actionSteps) ? body.actionSteps : [];
+        const actionSteps = rawSteps.slice(0, 50).flatMap((step, idx) => {
+          if (typeof step === "string" && step.trim()) {
+            return [{ id: `step-${idx + 1}`, text: step.trim().slice(0, 1000), completed: false }];
+          }
+          if (record(step) && typeof step.text === "string" && step.text.trim()) {
+            return [{
+              id: typeof step.id === "string" && step.id ? step.id.slice(0, 64) : `step-${idx + 1}`,
+              text: step.text.trim().slice(0, 1000),
+              completed: Boolean(step.completed),
+            }];
+          }
+          return [];
+        });
+        if (!primaryDiagnosis || actionSteps.length === 0) return fail("Invalid demo payload.");
+        const warningSigns = Array.isArray(body.warningSigns)
+          ? body.warningSigns
+              .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+              .slice(0, 50)
+              .map((item) => item.trim().slice(0, 500))
+          : [];
+        const controlDate = typeof body.controlDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.controlDate) ? body.controlDate : null;
+        const additionalNotes = typeof body.additionalNotes === "string" && body.additionalNotes.trim() ? body.additionalNotes.trim().slice(0, 4000) : null;
+        const recommendation: CareRecommendationRecord = {
+          id: Date.now(),
+          patientId: Number(meeting.patient_id) || null,
+          meetingId: Number(meeting.id) || null,
+          doctorWorkerId: Number(worker.id) || null,
+          doctorName: worker.full_name,
+          doctorSpecialty: worker.role,
+          primaryDiagnosis: primaryDiagnosis.slice(0, 500),
+          actionSteps,
+          warningSigns,
+          controlDate,
+          additionalNotes,
+          createdAt: new Date().toISOString(),
+        };
+        draft.events.push(`Simulated ${path} at ${recommendation.createdAt}`);
+        return save({ success: true, recommendation, smsDispatched: false });
+      }
+      return fail("Unsupported demo method.", 405);
     }
     if (method === "POST" && (path === "/api/medical-help-requests/reply" || path === "/api/patients/send-portal-link" || /^\/api\/meetings\/\d+\/invite$/.test(path) || path === "/api/report-issue")) {
       draft.events.push(`Simulated ${path} at ${new Date().toISOString()}`);

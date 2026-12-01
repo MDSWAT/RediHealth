@@ -4,10 +4,20 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { translations, type Lang } from "@/lib/i18n/translations";
-import { AppointmentBookingCalendar, calendarCopy, groupTimeSlotsByPeriod, normalizeBookingPhone } from "./AppointmentBookingCalendar";
+import {
+  AVAILABLE_TIME_SLOTS,
+  AppointmentBookingCalendar,
+  calendarCopy,
+  groupTimeSlots24h,
+  groupTimeSlotsByPeriod,
+  normalizeBookingPhone,
+} from "./AppointmentBookingCalendar";
 import { FamilyBookingSelector } from "./FamilyBookingSelector";
 import { heroCopy, MedicOnlineHero } from "./MedicOnlineHero";
 import { OnCallQueueLauncher, queueCopy } from "./OnCallQueueLauncher";
+import { DUTY_HOURS, useOnCallStatus } from "./OnCallStatusBanner";
+import { homeSectionsCopy } from "@/lib/i18n/home-sections-copy";
+import { heroCopy as landingHeroCopy } from "@/lib/i18n/hero-copy";
 import {
   buildJitsiEmbedUrl,
   PATIENT_VOICE_TOOLBAR,
@@ -147,6 +157,41 @@ describe("Scenario 8: phone-call booking", () => {
     }
     expect(calendarCopy.ru.morning).toBe("Утром");
     expect(calendarCopy.ro.afternoon).toBe("După-amiaza");
+  });
+
+  it("keeps the doctor module available 24/7 with full-day booking slots across all 7 locales", () => {
+    expect(DUTY_HOURS).toBe("24/7");
+    expect(useOnCallStatus().isOnDuty).toBe(true);
+    expect(AVAILABLE_TIME_SLOTS).toHaveLength(24);
+
+    const grouped = groupTimeSlots24h(AVAILABLE_TIME_SLOTS);
+    expect(grouped.morning).toHaveLength(6);
+    expect(grouped.afternoon).toHaveLength(6);
+    expect(grouped.evening).toHaveLength(6);
+    expect(grouped.night).toHaveLength(6);
+    expect(grouped.evening).toContain("22:00");
+    expect(grouped.night).toContain("02:00");
+
+    for (const lang of LANGS) {
+      expect(calendarCopy[lang].evening, lang).toBeTruthy();
+      expect(calendarCopy[lang].night, lang).toBeTruthy();
+      expect(heroCopy[lang].onDuty, lang).toContain("24/7");
+      expect(heroCopy[lang].offDutyTitle, lang).not.toContain("08:00");
+      expect(heroCopy[lang].offDuty, lang).not.toContain("20:00");
+      expect(queueCopy[lang].closedBody, lang).not.toContain("08:00");
+      expect(queueCopy[lang].closedBody, lang).not.toContain("20:00");
+      expect(homeSectionsCopy[lang].doctor.lead, lang).toContain("24/7");
+      expect(homeSectionsCopy[lang].doctor.offDuty, lang).not.toContain("08:00");
+      const doctorPoints = (landingHeroCopy[lang].panel.needs.doctor.points ?? []).map((p) => p.text).join(" ");
+      expect(doctorPoints, lang).toContain("24/7");
+      expect(doctorPoints, lang).not.toContain("08:00");
+    }
+
+    const calendarHtml = renderToStaticMarkup(createElement(AppointmentBookingCalendar));
+    expect(calendarHtml).toContain("00:00");
+    expect(calendarHtml).toContain("23:00");
+    expect(calendarHtml).toContain(calendarCopy.ro.evening);
+    expect(calendarHtml).toContain(calendarCopy.ro.night);
   });
 
   it("has sentence-cased day and month names in every locale", () => {

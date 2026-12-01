@@ -310,7 +310,7 @@ export function usePatientPortal({ initialPatient, token, country, onPatch }: Us
 
     const draft: PatientPhoto = {
       id: String(Date.now()),
-      name: completionPhotoName.trim() || "Follow-up Attachment",
+      name: completionPhotoName.trim() || messages.photoName,
       data_url: completionPhotoData,
       date: new Date().toISOString().slice(0, 10),
       notes: completionPhotoNote.trim() || undefined,

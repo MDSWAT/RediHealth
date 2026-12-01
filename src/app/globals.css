@@ -927,7 +927,11 @@ html[data-calm-motion] .triage-sheet[open] {
 }
 
 body:has(#mobile-menu:not([inert])) .feedback-edge-trigger,
-body:has(dialog[open]) .feedback-edge-trigger {
+body:has(dialog[open]) .feedback-edge-trigger,
+body:has(#mobile-menu:not([inert])) [data-cookie-banner],
+body:has(dialog[open]) [data-cookie-banner],
+body:has(#mobile-menu:not([inert])) [data-floating-prompt],
+body:has(dialog[open]) [data-floating-prompt] {
   display: none;
 }
 
@@ -1456,8 +1460,12 @@ html[data-text-scale="xl"] .site-header :is(button, a)[class~="w-11"] {
   }
 
   html[data-text-scale="large"] [data-call-action],
-  html[data-text-scale="xl"] [data-call-action] {
-    font-size: 16px;
+  html[data-text-scale="xl"] [data-call-action],
+  html[data-text-scale="large"] [data-emergency-call],
+  html[data-text-scale="xl"] [data-emergency-call] {
+    font-size: 15px;
+    padding-inline: 6px;
+    gap: 4px;
   }
 }
 
@@ -1504,6 +1512,11 @@ html[data-text-scale="xl"] .site-header :is(button, a)[class~="w-11"] {
   html[data-text-scale="large"] .btn-row > *,
   html[data-text-scale="xl"] .btn-row > * {
     flex: 1 1 100%;
+  }
+
+  html[data-text-scale="large"] [data-drawer-care-grid],
+  html[data-text-scale="xl"] [data-drawer-care-grid] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

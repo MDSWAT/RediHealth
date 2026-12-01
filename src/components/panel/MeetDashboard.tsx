@@ -3,6 +3,7 @@
 import { PanelLink as Link, usePanelRuntime } from "./PanelRuntime";
 import { useEffect, useState } from "react";
 import { AdminShell } from "./AdminShell";
+import { PanelActionMenu } from "./PanelActionMenu";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { langToLocale } from "@/lib/i18n/panel-translations";
@@ -173,7 +174,7 @@ export function MeetDashboard({
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="search"
-                  className="min-h-11 w-full rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:w-72 dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
+                  className="min-h-11 w-full rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:w-72 sm:text-sm dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t.searchPatients}
@@ -279,31 +280,27 @@ export function MeetDashboard({
                               >
                                 {copied === meeting.id ? t.copied : t.copyLink}
                               </button>
-                              <details className="crm-menu">
-                                <summary className={`${outlineBtn} cursor-pointer`}>
-                                  {t.more}
-                                </summary>
-                                <div className="!border-[var(--panel-line)] !bg-[var(--panel-surface)] !text-[var(--panel-ink)]">
-                                  {meeting.patient_id && (
-                                    <Link
-                                      href={withLangPrefix(`/panel/patients/${meeting.patient_id}`, lang)}
-                                      className="inline-flex min-h-11 w-full items-center whitespace-nowrap text-[var(--panel-ink)] hover:!bg-[var(--panel-selection)]"
-                                    >
-                                      {t.openPatient}
-                                    </Link>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.currentTarget.closest("details")?.removeAttribute("open");
-                                      void remove(meeting);
-                                    }}
-                                    className="inline-flex min-h-11 w-full items-center whitespace-nowrap text-[#b91c1c] hover:!bg-[var(--panel-selection)] dark:text-[#ffb4b4]"
+                              <PanelActionMenu
+                                label={t.more}
+                                summaryClassName={`${outlineBtn} cursor-pointer`}
+                                menuClassName="!border-[var(--panel-line)] !bg-[var(--panel-surface)] !text-[var(--panel-ink)]"
+                              >
+                                {meeting.patient_id && (
+                                  <Link
+                                    href={withLangPrefix(`/panel/patients/${meeting.patient_id}`, lang)}
+                                    className="inline-flex min-h-11 w-full items-center whitespace-nowrap text-[var(--panel-ink)] hover:!bg-[var(--panel-selection)]"
                                   >
-                                    {t.delete}
-                                  </button>
-                                </div>
-                              </details>
+                                    {t.openPatient}
+                                  </Link>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => void remove(meeting)}
+                                  className="inline-flex min-h-11 w-full items-center whitespace-nowrap text-[#b91c1c] hover:!bg-[var(--panel-selection)] dark:text-[#ffb4b4]"
+                                >
+                                  {t.delete}
+                                </button>
+                              </PanelActionMenu>
                             </div>
                           </article>
                         );

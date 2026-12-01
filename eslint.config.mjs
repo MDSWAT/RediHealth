@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "coverage/**",
     ".agents/**",
+    ".impeccable/**",
     "docs/**",
     ".piper-*/**",
     "next-env.d.ts",

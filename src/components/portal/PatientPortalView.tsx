@@ -10,7 +10,6 @@ import {
   ImageIcon,
   PlusIcon,
   PrinterIcon,
-  ShieldIcon,
   FileTextIcon,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
@@ -24,11 +23,15 @@ import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { langToLocale } from "@/lib/i18n/panel-translations";
 import { usePatientPortal } from "@/components/portal/usePatientPortal";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { withLangPrefix } from "@/lib/i18n/routing";
 import type { Lang } from "@/lib/i18n/translations";
+import { isOnlineDoctorAvailable } from "@/lib/online-doctor";
 import { TreatmentPlansView } from "@/components/panel/TreatmentPlansView";
 import { treatmentTranslations } from "@/lib/i18n/treatment-translations";
 import type { CountryCode } from "@/lib/countries";
 import { PatientAvatar, PatientPhotoGallery, PatientPhotoTrigger } from "@/components/panel/PatientMedia";
+import { PersonalHealthStatusPanel } from "@/components/health-check/PersonalHealthStatusPanel";
+import { usePersonalHealthProfile } from "@/lib/health-profile";
 import { cabinetTranslations } from "./cabinet-translations";
 import "./patient-cabinet.css";
 
@@ -41,6 +44,54 @@ interface PatientPortalViewProps {
 
 type PortalTab = "home" | "actions" | "plan" | "photos" | "notes";
 type PortalAction = "symptoms" | "followups";
+
+const PORTAL_WAYFINDING: Record<
+  Lang,
+  { heading: string; onlineDoctor: string; findHelp: string; healthCheck: string }
+> = {
+  ro: {
+    heading: "Alte servicii utile",
+    onlineDoctor: "Medic online",
+    findHelp: "Găsește ajutor",
+    healthCheck: "Verifică simptomele",
+  },
+  en: {
+    heading: "Other helpful services",
+    onlineDoctor: "Online doctor",
+    findHelp: "Find help nearby",
+    healthCheck: "Check symptoms",
+  },
+  sq: {
+    heading: "Shërbime të tjera të dobishme",
+    onlineDoctor: "Mjek online",
+    findHelp: "Gjej ndihmë afër",
+    healthCheck: "Kontrollo simptomat",
+  },
+  it: {
+    heading: "Altri servizi utili",
+    onlineDoctor: "Medico online",
+    findHelp: "Trova aiuto vicino",
+    healthCheck: "Controlla i sintomi",
+  },
+  hr: {
+    heading: "Druge korisne usluge",
+    onlineDoctor: "Liječnik online",
+    findHelp: "Pronađi pomoć",
+    healthCheck: "Provjeri simptome",
+  },
+  rom: {
+    heading: "Aver lache bucha",
+    onlineDoctor: "Doktori online",
+    findHelp: "Arakh zhutimos",
+    healthCheck: "Dikh e simptome",
+  },
+  ru: {
+    heading: "Другие полезные разделы",
+    onlineDoctor: "Врач онлайн",
+    findHelp: "Найти помощь рядом",
+    healthCheck: "Проверить симптомы",
+  },
+};
 
 const portalTranslations = {
   ru: {
@@ -155,7 +206,7 @@ const portalTranslations = {
     contactDetails: "Your details and contacts",
     emergencyTitle: "In an emergency:",
     emergencyBody:
-      "This page is for everyday contact with your care team. If someone's life is in danger, call 112 or go to the nearest A&E.",
+      "This page is for everyday contact with your care team. If someone's life is in danger, call 112 or go to the nearest emergency department.",
     assignedStaff: "Your care team",
     fallbackTeam: "RediHealth care team",
     phone: "Phone:",
@@ -742,6 +793,11 @@ export function PatientPortalView({
   const [activeAction, setActiveAction] = useState<PortalAction>("symptoms");
   const { patient, errorMessage, symptoms, followup, photo } =
     usePatientPortal({ initialPatient, token, country, onPatch });
+  const {
+    profile: healthProfile,
+    saveProfile: saveHealthProfile,
+    clearProfile: clearHealthProfile,
+  } = usePersonalHealthProfile();
   const sortedFollowups = useMemo(
     () => sortFollowups(patient.followups || []),
     [patient.followups],
@@ -889,7 +945,7 @@ export function PatientPortalView({
               </button>
             ) : null}
 
-            <div className="cabinet-identity"><PatientAvatar name={patient.full_name} src={patient.profile_photo} large /><div><h1>{patient.full_name}</h1><p>{t.homeTitle}</p></div><span className="cabinet-private"><ShieldIcon className="h-4 w-4" aria-hidden="true" />{cabinet.private}</span></div>
+            <div className="cabinet-identity"><PatientAvatar name={patient.full_name} src={patient.profile_photo} large /><div><h1>{patient.full_name}</h1><p>{t.homeTitle}</p></div><span className="cabinet-private">{cabinet.private}</span></div>
 
             <details className="group mt-4 border-t border-border pt-3">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-body font-semibold text-foreground [&::-webkit-details-marker]:hidden">
@@ -934,15 +990,45 @@ export function PatientPortalView({
             <div className="cabinet-overview-grid">
               <section className="cabinet-overview-visits"><div className="cabinet-section-top"><CalendarIcon className="h-5 w-5" aria-hidden="true" /><h3>{t.followupsTitle}</h3></div>
                 {nextVisit ? <><p className="cabinet-visit-name">{nextVisit.title}</p><p className="cabinet-visit-date">{followupLabel(nextVisit, langToLocale[lang], crmTranslations[lang].allDay)}</p><span className="cabinet-visit-status">{statusLabel(nextVisit.status)}</span></> : <p className="cabinet-empty-copy">{crmTranslations[lang].noFollowup}</p>}
-                <Button variant="outline" onClick={homeActions[1].onClick}>{t.actionFollowupTitle}<ChevronRightIcon className="h-4 w-4" aria-hidden="true" /></Button>
+                <Button variant="outline" onClick={homeActions[1].onClick}>{t.actionFollowupTitle}</Button>
               </section>
               <section className="cabinet-overview-plan"><div className="cabinet-section-top"><FileTextIcon className="h-5 w-5" aria-hidden="true" /><h3>{t.treatmentTitle}</h3></div>
                 {plans.length ? <><p className="cabinet-plan-name">{plans[0].title || treatmentTranslations[lang].legacy}</p><p className="cabinet-plan-copy">{plans[0].care_instructions || plans[0].medications || t.actionPlanHint}</p></> : <p className="cabinet-empty-copy">{t.noTreatment}</p>}
-                <Button variant="outline" onClick={() => setActiveTab("plan")}>{t.actionPlanTitle}<ChevronRightIcon className="h-4 w-4" aria-hidden="true" /></Button>
+                <Button variant="outline" onClick={() => setActiveTab("plan")}>{t.actionPlanTitle}</Button>
               </section>
             </div>
-            <div className="cabinet-secondary-grid"><section className="cabinet-action-list" aria-label={t.tabs.actions}>{homeActions.filter(({key}) => ["symptoms", "photos", "notes"].includes(key)).map(({key,Icon,title,hint,onClick})=><button key={key} type="button" onClick={onClick}><Icon className="h-5 w-5" aria-hidden="true" /><span><strong>{title}</strong><span>{hint}</span></span><ChevronRightIcon className="h-4 w-4" aria-hidden="true" /></button>)}</section>
+            <div className="cabinet-secondary-grid"><section className="cabinet-action-list" aria-label={t.tabs.actions}>{homeActions.filter(({key}) => ["symptoms", "photos", "notes"].includes(key)).map(({key,Icon,title,hint,onClick})=><button key={key} type="button" onClick={onClick}><Icon className="h-5 w-5" aria-hidden="true" /><span><strong>{title}</strong><span>{hint}</span></span></button>)}</section>
             <section className="cabinet-care-team"><h3>{t.assignedStaff}</h3><p>{cabinet.teamHint}</p><ul>{(patient.assigned_worker_names?.length ? patient.assigned_worker_names : [patient.assigned_worker_name || t.fallbackTeam]).map((name)=><li key={name}><span aria-hidden="true">{name.split(/\s+/).filter((part)=>!/^dr\.?$/i.test(part)).slice(0,2).map((part)=>part[0]).join("")}</span>{name}</li>)}</ul></section></div>
+            <div className="mt-7">
+              <PersonalHealthStatusPanel
+                lang={lang}
+                profile={healthProfile}
+                onChange={saveHealthProfile}
+                onClear={clearHealthProfile}
+                variant="account"
+              />
+            </div>
+            <nav
+              aria-label={(PORTAL_WAYFINDING[lang] ?? PORTAL_WAYFINDING.en).heading}
+              className="mt-7 border-t border-border pt-6"
+            >
+              <p className="text-meta font-semibold text-foreground">
+                {(PORTAL_WAYFINDING[lang] ?? PORTAL_WAYFINDING.en).heading}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                {isOnlineDoctorAvailable(lang) ? (
+                  <Button href={withLangPrefix("/medic-online", lang)} variant="outline" size="md">
+                    {(PORTAL_WAYFINDING[lang] ?? PORTAL_WAYFINDING.en).onlineDoctor}
+                  </Button>
+                ) : null}
+                <Button href={withLangPrefix("/find-help", lang)} variant="outline" size="md">
+                  {(PORTAL_WAYFINDING[lang] ?? PORTAL_WAYFINDING.en).findHelp}
+                </Button>
+                <Button href={withLangPrefix("/health-check", lang)} variant="outline" size="md">
+                  {(PORTAL_WAYFINDING[lang] ?? PORTAL_WAYFINDING.en).healthCheck}
+                </Button>
+              </div>
+            </nav>
           </section>}
 
           {activeTab === "actions" && activeAction === "symptoms" ? (

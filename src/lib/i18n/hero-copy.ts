@@ -138,7 +138,7 @@ const en: HeroCopy = {
         points: [
           { text: "Free, no card or account needed." },
           { text: "The doctor calls you on the phone." },
-          { text: "Every day, 08:00 to 20:00." },
+          { text: "Available every day, 24/7." },
         ],
         action: { label: "Talk to a doctor now", href: "/medic-online" },
       },
@@ -234,7 +234,7 @@ const ro: HeroCopy = {
         points: [
           { text: "Gratuit, fără card și fără cont." },
           { text: "Medicul te sună la telefon." },
-          { text: "Zilnic, între 08:00 și 20:00." },
+          { text: "Disponibil zilnic, 24/7." },
         ],
         action: { label: "Vorbește cu un medic", href: "/medic-online" },
       },
@@ -330,7 +330,7 @@ const sq: HeroCopy = {
         points: [
           { text: "Falas, pa kartë dhe pa llogari." },
           { text: "Mjeku të telefonon në telefon." },
-          { text: "Çdo ditë, nga 08:00 në 20:00." },
+          { text: "Në dispozicion çdo ditë, 24/7." },
         ],
         action: { label: "Fol me një mjek tani", href: "/medic-online" },
       },
@@ -426,7 +426,7 @@ const it: HeroCopy = {
         points: [
           { text: "Gratis, senza tessera né account." },
           { text: "Il medico ti chiama al telefono." },
-          { text: "Tutti i giorni, dalle 08:00 alle 20:00." },
+          { text: "Disponibile tutti i giorni, 24/7." },
         ],
         action: { label: "Parla ora con un medico", href: "/medic-online" },
       },
@@ -522,7 +522,7 @@ const hr: HeroCopy = {
         points: [
           { text: "Besplatno, bez kartice i računa." },
           { text: "Liječnik te zove na telefon." },
-          { text: "Svaki dan, od 08:00 do 20:00." },
+          { text: "Dostupno svaki dan, 24/7." },
         ],
         action: { label: "Razgovaraj s liječnikom", href: "/medic-online" },
       },
@@ -618,7 +618,7 @@ const rom: HeroCopy = {
         points: [
           { text: "Bi lovesko, bi kartako thaj bi kontosko." },
           { text: "O doktori akharel tut po telefono." },
-          { text: "Sako dives, katar 08:00 zhi 20:00." },
+          { text: "Kathe sako dives, 24/7." },
         ],
         action: { label: "Vaker ekhe doktoreya", href: "/medic-online" },
       },
@@ -715,7 +715,7 @@ ru: {
         points: [
           { text: "Бесплатно, без карты и аккаунта." },
           { text: "Врач сам позвонит вам по телефону." },
-          { text: "Каждый день с 08:00 до 20:00." },
+          { text: "Доступно каждый день, 24/7." },
         ],
         action: { label: "Поговорить с врачом", href: "/medic-online" },
       },

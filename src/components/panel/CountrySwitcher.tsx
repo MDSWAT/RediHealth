@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { COUNTRY_LABELS, type CountryCode } from "@/lib/countries";
+import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { Lang } from "@/lib/i18n/translations";
 import { usePanelRuntime } from "./PanelRuntime";
@@ -27,6 +28,7 @@ export function CountrySwitcher({ compact = false }: { compact?: boolean }) {
   const { lang } = useLanguage();
   const [access, setAccess] = useState<CountryAccess | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,33 +61,47 @@ export function CountrySwitcher({ compact = false }: { compact?: boolean }) {
 
   async function switchCountry(country: CountryCode) {
     setSwitching(true);
+    setError(null);
     try {
       const response = await fetch("/api/staff/country", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ country }),
       });
-      if (response.ok) window.location.reload();
+      if (response.ok) {
+        window.location.reload();
+        return;
+      }
+      setError(crmTranslations[lang].error);
+    } catch {
+      setError(crmTranslations[lang].error);
     } finally {
       setSwitching(false);
     }
   }
 
   return (
-    <label className="block">
-      <span className="sr-only">{label}</span>
-      <select
-        value={access.active}
-        disabled={switching}
-        onChange={(event) => void switchCountry(event.target.value as CountryCode)}
-        className={`min-h-11 w-full whitespace-nowrap rounded-lg border border-(--panel-control-border) bg-(--panel-surface) font-medium text-(--panel-ink) transition-colors hover:bg-(--panel-subtle) disabled:opacity-60 ${compact ? "px-1 text-center text-xs" : "px-2.5 text-[13px]"}`}
-      >
-        {access.available.map(({ country }) => (
-          <option key={country} value={country}>
-            {compact ? country : COUNTRY_LABELS[country][lang]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="space-y-1">
+      <label className="block">
+        <span className="sr-only">{label}</span>
+        <select
+          value={access.active}
+          disabled={switching}
+          onChange={(event) => void switchCountry(event.target.value as CountryCode)}
+          className={`min-h-11 w-full whitespace-nowrap rounded-lg border border-(--panel-control-border) bg-(--panel-surface) font-medium text-(--panel-ink) transition-colors hover:bg-(--panel-subtle) disabled:opacity-60 ${compact ? "px-1 text-center text-base sm:text-xs" : "px-2.5 text-base sm:text-[13px]"}`}
+        >
+          {access.available.map(({ country }) => (
+            <option key={country} value={country}>
+              {compact ? country : COUNTRY_LABELS[country][lang]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error ? (
+        <p role="alert" className="text-xs text-[#b91c1c] dark:text-[#ffb4b4]">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

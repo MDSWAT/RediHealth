@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { m } from "motion/react";
@@ -47,7 +48,7 @@ import {
   type SmartSearchOpenDetail,
 } from "@/components/search/smart-search-events";
 import { errorTranslations } from "@/lib/i18n/error-translations";
-import { isBrowserOffline } from "@/lib/pwa/use-online-status";
+import { isBrowserOffline, useOnlineStatus } from "@/lib/pwa/use-online-status";
 import type {
   GuidedJourneyId,
   SmartSearchCategory,
@@ -58,6 +59,11 @@ import type {
   SmartSearchResponse,
   SmartSearchResult,
 } from "@/lib/search/smart-search-engine";
+
+const EmergencyDialerGate = dynamic(
+  () => import("@/components/emergency/EmergencyDialerGate").then((mod) => mod.EmergencyDialerGate),
+  { ssr: false },
+);
 
 type SmartSearchCopyModule = typeof import("@/lib/i18n/smart-search-copy");
 type SmartSearchEngineModule = typeof import("@/lib/search/smart-search-engine");
@@ -283,9 +289,11 @@ export function SmartSearchModal() {
     [copyModule, lang],
   );
   const voiceEnabled = isVoiceEnabled(lang);
+  const isOnline = useOnlineStatus();
   const { available: canSpeak, speaking, speak, stop } = useSpeech(lang);
 
   const [open, setOpen] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<SmartSearchCategory>("all");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -982,7 +990,9 @@ export function SmartSearchModal() {
     }
   };
 
-  if (!open || typeof document === "undefined") return null;
+  if (!open || typeof document === "undefined") {
+    return dialerOpen ? <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} /> : null;
+  }
 
   // These few strings are in the main bundle, so the sheet can open before its own copy has loaded.
   const triggerCopy = getSmartSearchTriggerCopy(lang);
@@ -1026,7 +1036,7 @@ export function SmartSearchModal() {
   );
 
   const assistantHref = withLangPrefix(
-    hasSearchableQuery ? `/health-assistant?q=${encodeURIComponent(trimmedQuery)}` : "/health-assistant",
+    isOnline ? "/ai-assistant" : "/health-assistant",
     lang,
   );
 
@@ -1327,7 +1337,7 @@ export function SmartSearchModal() {
                                           applyQuery(qItem.query, true);
                                           inputRef.current?.focus();
                                         }}
-                                        className="inline-flex min-h-11 items-center rounded-lg bg-ink-900/[0.04] px-2.5 text-body font-medium whitespace-nowrap text-foreground transition-colors hover:bg-ink-900/[0.08] sm:px-3 dark:bg-paper/[0.06] dark:text-paper dark:hover:bg-paper/[0.12]"
+                                        className="inline-flex min-h-11 max-w-full items-center rounded-lg bg-ink-900/[0.04] px-2.5 text-body font-medium whitespace-nowrap text-foreground transition-colors hover:bg-ink-900/[0.08] sm:px-3 dark:bg-paper/[0.06] dark:text-paper dark:hover:bg-paper/[0.12]"
                                       >
                                         {qItem.label}
                                       </button>
@@ -1378,9 +1388,13 @@ export function SmartSearchModal() {
                           </p>
                         </div>
                         <Button
-                          href="tel:112"
+                          type="button"
                           variant="primary"
                           size="md"
+                          onClick={() => {
+                            handleClose();
+                            setDialerOpen(true);
+                          }}
                           className="shrink-0"
                         >
                           <PhoneIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1459,7 +1473,7 @@ export function SmartSearchModal() {
                         <Link
                           href={overview.primaryAction.href}
                           onClick={() => handleFollowLink(overview.primaryAction.href, true)}
-                          className="group inline-flex min-h-11 items-center rounded-lg border border-sapphire/25 bg-white/85 px-3 py-1.5 text-body font-semibold whitespace-nowrap text-sapphire transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-sapphire/50 hover:bg-white motion-reduce:transition-none dark:border-sapphire-border/35 dark:bg-ink-900/70 dark:text-sapphire-border dark:hover:bg-ink-900"
+                          className="group inline-flex min-h-11 max-w-full items-center rounded-lg border border-sapphire/25 bg-white/85 px-3 py-1.5 text-body font-semibold whitespace-nowrap text-sapphire transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-sapphire/50 hover:bg-white motion-reduce:transition-none dark:border-sapphire-border/35 dark:bg-ink-900/70 dark:text-sapphire-border dark:hover:bg-ink-900"
                         >
                           <span>{overview.primaryAction.label}</span>
                         </Link>
@@ -1530,7 +1544,7 @@ export function SmartSearchModal() {
                                 applyQuery(follow, true);
                                 inputRef.current?.focus();
                               }}
-                              className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sapphire/16 bg-white/90 px-3 py-1.5 text-meta font-medium whitespace-nowrap text-sapphire shadow-[0_1px_2px_rgba(12,18,32,0.04)] transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-sapphire/35 hover:bg-white hover:text-sapphire-light motion-reduce:transition-none dark:border-sapphire-border/22 dark:bg-ink-900/75 dark:text-sapphire-border dark:hover:bg-ink-900"
+                              className="group inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-sapphire/16 bg-white/90 px-3 py-1.5 text-meta font-medium whitespace-nowrap text-sapphire shadow-[0_1px_2px_rgba(12,18,32,0.04)] transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-sapphire/35 hover:bg-white hover:text-sapphire-light motion-reduce:transition-none dark:border-sapphire-border/22 dark:bg-ink-900/75 dark:text-sapphire-border dark:hover:bg-ink-900"
                             >
                               <SearchIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               <span>{follow}</span>
@@ -1800,5 +1814,10 @@ export function SmartSearchModal() {
     </div>
   );
 
-  return createPortal(dialog, document.body);
+  return (
+    <>
+      {createPortal(dialog, document.body)}
+      {dialerOpen ? <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} /> : null}
+    </>
+  );
 }

@@ -35,6 +35,7 @@ type Props = {
   userRole?: string;
   databaseAvailable: boolean;
   workingCountry: CountryCode;
+  pendingRequestsCount?: number;
 };
 
 type FormState = {
@@ -91,7 +92,7 @@ function formFromInstitute(item: AdminMedicalInstitute): FormState {
 }
 
 const controlClass =
-  "min-h-11 rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] dark:focus-visible:outline-[#bad7fa]";
+  "min-h-11 rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] sm:text-sm dark:focus-visible:outline-[#bad7fa]";
 
 const outlineButtonClass =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-sm font-medium text-[var(--panel-ink)] transition-colors hover:bg-[var(--panel-selection)] disabled:cursor-default disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)]";
@@ -102,6 +103,7 @@ export function MedicalInstitutesDashboard({
   userRole,
   databaseAvailable,
   workingCountry,
+  pendingRequestsCount = 0,
 }: Props) {
   const { lang } = useLanguage();
   const locale = langToLocale[lang];
@@ -190,21 +192,29 @@ export function MedicalInstitutesDashboard({
   }
 
   async function toggleActive(item: AdminMedicalInstitute) {
-    const response = await fetch(`/api/admin/medical-institutes/${item.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_active: !item.is_active }),
-    });
-    if (response.ok) await load();
-    else setNotice({ tone: "error", text: t.saveFailed });
+    try {
+      const response = await fetch(`/api/admin/medical-institutes/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !item.is_active }),
+      });
+      if (response.ok) await load();
+      else setNotice({ tone: "error", text: t.saveFailed });
+    } catch {
+      setNotice({ tone: "error", text: t.saveFailed });
+    }
   }
 
   async function remove(item: AdminMedicalInstitute) {
     const message = item.source === "osm" ? t.deleteOsmConfirm(item.name) : t.deleteConfirm(item.name);
     if (!window.confirm(message)) return;
-    const response = await fetch(`/api/admin/medical-institutes/${item.id}`, { method: "DELETE" });
-    if (response.ok) await load();
-    else setNotice({ tone: "error", text: t.saveFailed });
+    try {
+      const response = await fetch(`/api/admin/medical-institutes/${item.id}`, { method: "DELETE" });
+      if (response.ok) await load();
+      else setNotice({ tone: "error", text: t.saveFailed });
+    } catch {
+      setNotice({ tone: "error", text: t.saveFailed });
+    }
   }
 
   async function submitForm(event: FormEvent) {
@@ -242,7 +252,7 @@ export function MedicalInstitutesDashboard({
   const activeCountryStat = data?.stats.find((item) => item.country_code === workingCountry);
 
   return (
-    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin>
+    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin pendingCount={pendingRequestsCount}>
       <main
         id="main-content"
         className="min-h-dvh bg-[var(--panel-surface)] px-4 py-6 pb-24 text-[var(--panel-ink)] sm:px-6 lg:px-8"
@@ -258,7 +268,7 @@ export function MedicalInstitutesDashboard({
               </p>
               {databaseAvailable && activeCountryStat ? (
                 <p className="mt-2 text-xs font-medium tabular-nums text-[var(--panel-muted)]">
-                  {labels.countries[workingCountry]} — {t.activeOf(activeCountryStat.active, activeCountryStat.total)}
+                  {labels.countries[workingCountry]}: {t.activeOf(activeCountryStat.active, activeCountryStat.total)}
                 </p>
               ) : null}
             </div>
@@ -274,7 +284,7 @@ export function MedicalInstitutesDashboard({
                     className={outlineButtonClass}
                   >
                     <RefreshIcon
-                      className={`h-4 w-4 shrink-0 ${importing === code ? "animate-spin" : ""}`}
+                      className={`h-4 w-4 shrink-0 ${importing === code ? "animate-spin motion-reduce:animate-none" : ""}`}
                       aria-hidden="true"
                     />
                     <span>
@@ -345,7 +355,7 @@ export function MedicalInstitutesDashboard({
                       }}
                       aria-label={t.searchPlaceholder}
                       placeholder={t.searchPlaceholder}
-                      className="min-h-11 w-full min-w-0 bg-transparent text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none"
+                      className="min-h-11 w-full min-w-0 bg-transparent text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none sm:text-sm"
                     />
                   </label>
                 </form>
@@ -436,14 +446,14 @@ export function MedicalInstitutesDashboard({
                           </td>
                           <td className="px-3 py-3.5 text-[var(--panel-muted)]">
                             <p className="text-[var(--panel-ink)]">
-                              {[item.address, item.city].filter(Boolean).join(", ") || "—"}
+                              {[item.address, item.city].filter(Boolean).join(", ") || "–"}
                             </p>
                             <p className="mt-0.5 text-xs text-[var(--panel-muted)]">
                               {labels.countries[item.country_code]}
                             </p>
                           </td>
                           <td className="px-3 py-3.5 tabular-nums whitespace-nowrap text-[var(--panel-muted)]">
-                            {item.phone || "—"}
+                            {item.phone || "–"}
                           </td>
                           <td className="px-3 py-3.5 text-xs whitespace-nowrap text-[var(--panel-muted)]">
                             {item.source === "osm" ? t.sourceOsm : t.sourceManual}

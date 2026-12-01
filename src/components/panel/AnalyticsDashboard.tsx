@@ -20,6 +20,7 @@ type AnalyticsDashboardProps = {
   range: AnalyticsRange;
   result: AnalyticsResult;
   savedLinks: SavedCampaignLink[];
+  pendingRequestsCount?: number;
 };
 
 const LINKS_API = "/api/admin/campaign-links";
@@ -36,7 +37,7 @@ async function callLinksApi(method: "POST" | "DELETE", body: unknown): Promise<S
   }
 }
 
-export function AnalyticsDashboard({ userEmail, userRole, range, result, savedLinks: initialLinks }: AnalyticsDashboardProps) {
+export function AnalyticsDashboard({ userEmail, userRole, range, result, savedLinks: initialLinks, pendingRequestsCount = 0 }: AnalyticsDashboardProps) {
   const [savedLinks, setSavedLinks] = useState(initialLinks);
   const apply = (links: SavedCampaignLink[] | null) => {
     if (links) setSavedLinks(links);
@@ -53,7 +54,7 @@ export function AnalyticsDashboard({ userEmail, userRole, range, result, savedLi
     result.status === "no-database" ? t.noDatabase : result.status === "not-migrated" ? t.notMigrated : result.status === "error" ? t.loadError : null;
 
   return (
-    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin>
+    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin pendingCount={pendingRequestsCount}>
       <main id="main-content" className="min-h-dvh min-w-0 bg-[var(--panel-surface)] text-[var(--panel-ink)] py-6 sm:py-8">
         <Container className="min-w-0">
           <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--panel-line)] pb-5">

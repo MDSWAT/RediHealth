@@ -1,8 +1,8 @@
 /*
- * Entrance of the 112 dialogs (dialer gate, warning signs). Below 640px they are bottom sheets,
- * so they rise from the screen edge; from 640px they are centred dialogs and settle 8px into
- * place. Same tokens and curves as the shared sheet-in / dialog-in in globals.css; kept here
- * because one panel needs both by width. Static under reduced motion and in-app Calm Motion.
+ * Native top-layer modal dialogs for 112 (dialer gate, warning signs).
+ * Below 640px they sit at the bottom of the viewport (thumb-reachable sheet); from 640px they are
+ * centred dialogs. Rendering in the browser top layer via showModal() prevents sticky/backdrop-blur
+ * headers from trapping fixed positioning. Static under reduced motion and in-app Calm Motion.
  */
 @keyframes rise-from-edge {
   from {
@@ -17,11 +17,56 @@
   }
 }
 
+@keyframes scrim-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog {
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialogWide {
+  max-width: 36rem;
+  overflow: hidden;
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(15 23 42 / 0.7);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  animation: scrim-fade var(--dur-base) var(--ease-out-calm) backwards;
+}
+
 .panel {
   animation: rise-from-edge var(--dur-slow) var(--ease-out-expo) both;
 }
 
 @media (min-width: 640px) {
+  .dialog {
+    margin: auto;
+    width: calc(100% - 2rem);
+    max-height: 85dvh;
+  }
+
   .panel {
     animation-name: settle;
   }
@@ -33,12 +78,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop,
   .panel,
   .card {
     animation: none;
   }
 }
 
+:global(html[data-calm-motion]) .dialog::backdrop,
 :global(html[data-calm-motion]) .panel,
 :global(html[data-calm-motion]) .card {
   animation: none;

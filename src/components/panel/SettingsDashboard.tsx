@@ -16,6 +16,7 @@ type SettingsDashboardProps = {
   databaseAvailable: boolean;
   initialAlertEmails: string[];
   initialSource: AlertRecipientSource;
+  pendingRequestsCount?: number;
 };
 
 export function SettingsDashboard({
@@ -24,6 +25,7 @@ export function SettingsDashboard({
   databaseAvailable,
   initialAlertEmails,
   initialSource,
+  pendingRequestsCount = 0,
 }: SettingsDashboardProps) {
   const { lang } = useLanguage();
   const t = settingsTranslations[lang];
@@ -57,7 +59,7 @@ export function SettingsDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ alertEmails: values }),
       });
-      const result = (await response.json()) as { source?: AlertRecipientSource; error?: string };
+      const result = (await response.json().catch(() => ({}))) as { source?: AlertRecipientSource; error?: string };
       if (!response.ok) {
         setMessage({ kind: "error", text: result.error || t.saveFailed });
         return;
@@ -73,7 +75,7 @@ export function SettingsDashboard({
   }
 
   return (
-    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin>
+    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin pendingCount={pendingRequestsCount}>
       <main
         id="main-content"
         className="min-h-dvh bg-[var(--panel-surface)] px-4 py-6 pb-24 text-[var(--panel-ink)] sm:px-6 lg:px-8"
@@ -123,7 +125,7 @@ export function SettingsDashboard({
                         aria-label={`${t.alertEmailLabel} ${index + 1}`}
                         maxLength={320}
                         autoComplete="off"
-                        className="block min-h-11 w-full min-w-0 flex-1 rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] dark:focus-visible:outline-[#bad7fa]"
+                        className="block min-h-11 w-full min-w-0 flex-1 rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] sm:text-sm dark:focus-visible:outline-[#bad7fa]"
                       />
                       {alertEmails.length > 1 ? (
                         <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { langToLocale } from "@/lib/i18n/panel-translations";
@@ -23,6 +23,12 @@ export function AssignPatientsModal({
   const { lang } = useLanguage();
   const locale = langToLocale[lang];
   const baseId = useId();
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
   const t = {
     ru: {
       errSave: "Не удалось сохранить.",
@@ -232,7 +238,7 @@ export function AssignPatientsModal({
       });
 
       if (!response.ok) {
-        const data = (await response.json()) as { error?: string };
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
         setErrorMessage(data.error || t.errSave);
         return;
       }
@@ -259,7 +265,7 @@ export function AssignPatientsModal({
 
       onSuccess(updatedPatients);
 
-      setTimeout(() => {
+      closeTimerRef.current = setTimeout(() => {
         onClose();
       }, 900);
     } catch {
@@ -293,7 +299,7 @@ export function AssignPatientsModal({
               {t.title}
             </h2>
             <p className="mt-0.5 text-xs tabular-nums text-[var(--panel-muted)]">
-              {worker.full_name} — {t.assignedCount(assignedIds.size).replace(
+              {worker.full_name}, {t.assignedCount(assignedIds.size).replace(
                 String(assignedIds.size),
                 assignedIds.size.toLocaleString(locale),
               )}
@@ -335,7 +341,7 @@ export function AssignPatientsModal({
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label={t.search}
             placeholder={t.search}
-            className="min-h-11 w-full min-w-0 bg-transparent text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none"
+            className="min-h-11 w-full min-w-0 bg-transparent text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none sm:text-sm"
           />
         </label>
 
@@ -370,7 +376,7 @@ export function AssignPatientsModal({
                         {patient.full_name}
                       </p>
                       <p className="truncate text-xs tabular-nums text-[var(--panel-muted)]">
-                        {[patient.phone, patient.email].filter(Boolean).join(" — ")}
+                        {[patient.phone, patient.email].filter(Boolean).join(", ")}
                       </p>
                     </div>
                   </div>

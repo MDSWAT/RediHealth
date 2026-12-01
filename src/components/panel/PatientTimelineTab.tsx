@@ -11,6 +11,7 @@ import { getTreatmentEntries } from "@/lib/treatments";
 import { treatmentTranslations } from "@/lib/i18n/treatment-translations";
 import type { FollowupItem, PatientItem, PatientPhoto } from "@/lib/types/patient";
 import { PatientPhotoTrigger } from "./PatientMedia";
+import { PanelActionMenu } from "./PanelActionMenu";
 
 type TimelineEvent = { id: string; date: string; title: string; note?: string; followup?: FollowupItem; photo?: PatientPhoto };
 export function PatientTimelineTab({ patient, followups, photos, compact = false, busy = false, onToggleStatus, onSelectFollowup, onCreateMeeting, onDeleteFollowup, onViewAll }: {
@@ -61,15 +62,23 @@ export function PatientTimelineTab({ patient, followups, photos, compact = false
               {onSelectFollowup && <button type="button" className="crm-button whitespace-nowrap" disabled={busy} onClick={() => onSelectFollowup(event.followup!)}>{event.followup.status === "completed" ? t.reopen : t.markComplete}</button>}
               {!onSelectFollowup && onToggleStatus && <button type="button" className="crm-button whitespace-nowrap" disabled={busy} onClick={() => onToggleStatus(event.followup!.id, event.followup!.status === "completed" ? "scheduled" : "completed")}>{event.followup.status === "completed" ? t.reopen : t.markComplete}</button>}
               {onCreateMeeting && !event.followup.meeting_id && <button type="button" className="crm-button whitespace-nowrap" disabled={busy} onClick={() => onCreateMeeting(event.followup!)}>{t.createMeeting}</button>}
-              {onDeleteFollowup && <details className="crm-menu">
-                <summary className="crm-button flex h-11 w-11 min-h-11 min-w-11 items-center justify-center whitespace-nowrap p-0" aria-label={t.more} title={t.more}><MoreVerticalIcon aria-hidden="true" className="h-5 w-5" /></summary>
-                <div>
-                  <button type="button" className="!flex min-h-11 items-center gap-2 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]" disabled={busy} onClick={(clickEvent) => {
-                    clickEvent.currentTarget.closest("details")?.removeAttribute("open");
-                    onDeleteFollowup(event.followup!);
-                  }}><TrashIcon aria-hidden="true" className="h-4 w-4 shrink-0" />{t.delete}</button>
-                </div>
-              </details>}
+              {onDeleteFollowup && <PanelActionMenu
+                label={t.more}
+                summaryClassName="crm-button flex h-11 w-11 min-h-11 min-w-11 items-center justify-center whitespace-nowrap p-0"
+                summaryAriaLabel={t.more}
+                summaryTitle={t.more}
+                triggerContent={<MoreVerticalIcon aria-hidden="true" className="h-5 w-5" />}
+              >
+                <button
+                  type="button"
+                  className="!flex min-h-11 items-center gap-2 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]"
+                  disabled={busy}
+                  onClick={() => onDeleteFollowup(event.followup!)}
+                >
+                  <TrashIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {t.delete}
+                </button>
+              </PanelActionMenu>}
             </div>
           </>}
         </>}

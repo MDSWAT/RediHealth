@@ -5,8 +5,17 @@ import {
   type SubRegionId,
 } from "@/components/health-check/anatomy-3d-data";
 import {
+  AGE_BANDS,
+  HEALTH_CONDITIONS,
+  hasPersonalHealthProfile,
+  type AgeBandId,
+  type HealthConditionId,
+  type PersonalHealthProfile,
+} from "@/lib/health-profile";
+import {
   getHealthCheckTranslations,
   isBodyPartId,
+  type BodyPartId,
   type CheckAreaId,
   type DurationId,
   type SeverityId,
@@ -18,9 +27,12 @@ export type TriageSide = "Left" | "Right" | "Center";
 export type TriageForWhom = "self" | "child";
 
 const VALID_PARTS = new Set<CheckAreaId>(["head", "chest", "stomach", "pelvis", "back", "arm", "leg", "mind"]);
+const ALL_BODY_PARTS: readonly BodyPartId[] = ["head", "chest", "stomach", "pelvis", "back", "arm", "leg"];
 const VALID_SIDES = new Set<TriageSide>(["Left", "Right", "Center"]);
 const VALID_SEVERITIES = new Set<SeverityId>(["mild", "moderate", "severe"]);
 const VALID_DURATIONS = new Set<DurationId>(["today", "days", "weeks", "chronic"]);
+const VALID_AGE_BANDS = new Set<AgeBandId>(AGE_BANDS);
+const VALID_CONDITIONS = new Set<HealthConditionId>(HEALTH_CONDITIONS);
 
 export interface TriagePermalinkState {
   part: CheckAreaId;
@@ -32,6 +44,7 @@ export interface TriagePermalinkState {
   duration?: DurationId | null;
   forWhom?: TriageForWhom;
   bodyProfile?: BodyAnatomyProfile;
+  healthProfile?: PersonalHealthProfile | null;
 }
 
 function buildTriageQueryParams(state: TriagePermalinkState, dateIso?: string): URLSearchParams {
@@ -52,6 +65,13 @@ function buildTriageQueryParams(state: TriagePermalinkState, dateIso?: string): 
   if (state.duration) params.set("du", state.duration);
   if (state.forWhom === "child") params.set("fw", "child");
   if (state.bodyProfile === "female") params.set("bp", "female");
+  if (state.healthProfile && hasPersonalHealthProfile(state.healthProfile)) {
+    if (state.healthProfile.ageBand) params.set("ag", state.healthProfile.ageBand);
+    if (state.healthProfile.pregnant) params.set("pr", "1");
+    if (state.healthProfile.conditions.length > 0) {
+      params.set("cd", state.healthProfile.conditions.join(","));
+    }
+  }
   if (dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
     params.set("dt", dateIso);
   }
@@ -176,6 +196,7 @@ export interface ParsedTriageReproduction {
   forWhom: TriageForWhom;
   bodyProfile: BodyAnatomyProfile;
   fromQr: boolean;
+  healthProfile?: PersonalHealthProfile;
 }
 
 /**
@@ -195,10 +216,16 @@ export function parseTriageReproductionSearch(
 
   const dict = getHealthCheckTranslations(lang);
   const regionSymptoms = isBodyPartId(rawPart) ? (dict.symptoms[rawPart] ?? []) : (dict.mentalSymptoms ?? []);
-  const validIds = new Set(regionSymptoms.map((s) => s.id));
-  if (!validIds.has(rawSymptom)) {
+  const validPrimaryIds = new Set(regionSymptoms.map((s) => s.id));
+  if (!validPrimaryIds.has(rawSymptom)) {
     return null;
   }
+
+  // Extra symptoms may come from the same area OR any other body/mind area (e.g. headache + stomachache).
+  const allValidSymptomIds = new Set<string>([
+    ...ALL_BODY_PARTS.flatMap((part) => (dict.symptoms[part] ?? []).map((s) => s.id)),
+    ...(dict.mentalSymptoms ?? []).map((s) => s.id),
+  ]);
 
   const rawSub = params.get("sr") as SubRegionId | null;
   const subRegion =
@@ -211,10 +238,14 @@ export function parseTriageReproductionSearch(
 
   const rawEx = params.get("ex");
   const extraSymptomIds = rawEx
-    ? rawEx
-        .split(",")
-        .map((id) => id.trim())
-        .filter((id) => id !== rawSymptom && validIds.has(id))
+    ? Array.from(
+        new Set(
+          rawEx
+            .split(",")
+            .map((id) => id.trim())
+            .filter((id) => id !== rawSymptom && allValidSymptomIds.has(id))
+        )
+      )
     : [];
 
   const rawSev = params.get("sv") as SeverityId | null;
@@ -230,6 +261,27 @@ export function parseTriageReproductionSearch(
     bodyProfile = "female";
   }
 
+  const rawAge = params.get("ag") as AgeBandId | null;
+  const ageBand: AgeBandId | null = rawAge && VALID_AGE_BANDS.has(rawAge) ? rawAge : null;
+  const pregnant = params.get("pr") === "1";
+  const rawConds = params.get("cd");
+  const conditions: HealthConditionId[] = rawConds
+    ? Array.from(
+        new Set(
+          rawConds
+            .split(",")
+            .map((id) => id.trim())
+            .filter((id): id is HealthConditionId => VALID_CONDITIONS.has(id as HealthConditionId))
+        )
+      )
+    : [];
+  const parsedProfile: PersonalHealthProfile | null =
+    ageBand || pregnant || conditions.length > 0 ? { ageBand, pregnant, conditions } : null;
+
+  if (parsedProfile?.pregnant) {
+    bodyProfile = "female";
+  }
+
   return {
     part: rawPart,
     subRegion,
@@ -241,5 +293,6 @@ export function parseTriageReproductionSearch(
     forWhom,
     bodyProfile,
     fromQr: params.get("qr") === "1",
+    ...(parsedProfile ? { healthProfile: parsedProfile } : {}),
   };
 }

@@ -848,15 +848,15 @@ export function DiabetesPlateMethodModule({ lang: propLang }: DiabetesPlateMetho
           aria-live="polite"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <span
-              className={`rounded-md border px-2.5 py-1 text-meta font-semibold ${
+            <p
+              className={`text-body font-semibold ${
                 isPlateComplete
-                  ? "bg-live-sage-soft text-foreground border-live-sage/30"
-                  : "bg-amber-care-soft text-amber-care-hover border-amber-care-border"
+                  ? "text-live-sage"
+                  : "text-amber-care-hover"
               }`}
             >
               {isPlateComplete ? ui.completeStatus : ui.incompleteStatus}
-            </span>
+            </p>
             <span className="flex flex-wrap gap-x-4 gap-y-1 text-meta tabular-nums text-foreground">
               <span>
                 {selectedFoods.length} {ui.foodsCountSuffix}

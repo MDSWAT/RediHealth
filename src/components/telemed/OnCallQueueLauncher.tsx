@@ -32,15 +32,23 @@ export const queueCopy = {
     stayOnPage: "Держите эту страницу открытой. Когда врач будет готов, вы услышите короткий звук.",
     doctorReady: "Доктор ждет вас",
     pressButtonBelow: "Нажмите кнопку ниже, чтобы начать вызов.",
-    positionText: (pos: number) => (pos > 0 ? `Ты номер ${pos} в очереди` : "Ты следующий"),
-    estimatedTime: (pos: number) => `Время ожидания: ${pos > 1 ? "около 3–5 минут" : "меньше минуты"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "Вы в зале ожидания"
+        : pos === 1
+          ? "Подключаем свободного врача"
+          : "Ваша очередь",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "Свободный дежурный врач подключится к вам, как только освободится."
+        : "Оставайтесь на странице, врач скоро ответит.",
     enterNow: "Обратитесь к врачу",
     connectCall: "Войти в звонок",
     soundSuccess: "Звук работает",
     checkVolume: "Увеличьте громкость",
     testSoundButton: "Тестовый звук",
     closedTitle: "Ни один врач сейчас не на связи",
-    closedBody: "Дежурный врач отвечает каждый день с 08:00 до 20:00. А пока вы можете записаться на прием к врачу.",
+    closedBody: "Дежурный врач доступен круглосуточно (24/7). Если линия занята, вы также можете записаться на удобное время.",
     book: "Забронировать звонок",
     prepHeading: "Что приготовить, пока ждешь",
     steps: [
@@ -58,15 +66,23 @@ export const queueCopy = {
     stayOnPage: "Nu închide pagina. Auzi un sunet scurt când medicul e gata.",
     doctorReady: "Medicul te așteaptă",
     pressButtonBelow: "Apasă butonul de mai jos ca să începi apelul.",
-    positionText: (pos: number) => (pos > 0 ? `Ești persoana numărul ${pos} la rând` : "Urmezi acum"),
-    estimatedTime: (pos: number) => `Mai ai de așteptat ${pos > 1 ? "cam 3–5 minute" : "sub un minut"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "Ești în sala de așteptare"
+        : pos === 1
+          ? "Se face legătura cu un medic disponibil"
+          : "Urmezi acum",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "Primul medic de gardă disponibil se va conecta cu tine."
+        : "Rămâi pe pagină, medicul răspunde în curând.",
     enterNow: "Intră la medic",
     connectCall: "Intră în apel",
     soundSuccess: "Sunetul merge",
     checkVolume: "Dă volumul mai tare",
     testSoundButton: "Testează sunetul",
     closedTitle: "Acum nu e niciun medic de gardă",
-    closedBody: "Medicul de gardă răspunde zilnic, între 08:00 și 20:00. Până atunci, îți poți programa un apel cu medicul.",
+    closedBody: "Medicul de gardă este disponibil non-stop, 24/7. Dacă linia este ocupată, îți poți programa un apel cu medicul.",
     book: "Programează un apel",
     prepHeading: "Ce pregătești cât aștepți",
     steps: [
@@ -83,15 +99,23 @@ export const queueCopy = {
     stayOnPage: "Keep this page open. You will hear a short sound when the doctor is ready.",
     doctorReady: "The doctor is waiting for you",
     pressButtonBelow: "Press the button below to start the call.",
-    positionText: (pos: number) => (pos > 0 ? `You are number ${pos} in line` : "You are next"),
-    estimatedTime: (pos: number) => `Wait time: ${pos > 1 ? "about 3–5 minutes" : "under a minute"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "You are in the waiting room"
+        : pos === 1
+          ? "Connecting with an available doctor"
+          : "You are next",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "The next available on-call doctor will join you when free."
+        : "Stay on this page, a doctor will connect shortly.",
     enterNow: "See the doctor",
     connectCall: "Join the call",
     soundSuccess: "Sound works",
     checkVolume: "Turn your volume up",
     testSoundButton: "Test sound",
     closedTitle: "No doctor is on call right now",
-    closedBody: "The on-call doctor answers every day from 08:00 to 20:00. Until then, you can book a call with a doctor.",
+    closedBody: "The on-call doctor is available 24/7, every day. If the line is busy, you can also book a call at a time that suits you.",
     book: "Book a call",
     prepHeading: "What to get ready while you wait",
     steps: [
@@ -108,15 +132,23 @@ export const queueCopy = {
     stayOnPage: "Mos e mbyll faqen. Do të dëgjosh një zë të shkurtër kur mjeku të jetë gati.",
     doctorReady: "Mjeku të pret",
     pressButtonBelow: "Shtyp butonin më poshtë që të fillosh thirrjen.",
-    positionText: (pos: number) => (pos > 0 ? `Je numri ${pos} në radhë` : "Tani e ke radhën"),
-    estimatedTime: (pos: number) => `Do të presësh ${pos > 1 ? "rreth 3–5 minuta" : "më pak se një minutë"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "Je në dhomën e pritjes"
+        : pos === 1
+          ? "Po lidhemi me një mjek të lirë"
+          : "Tani e ke radhën",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "Mjeku kujdestar i parë i lirë do të lidhet me ty."
+        : "Qëndro në këtë faqe, mjeku do të lidhet së shpejti.",
     enterNow: "Hyr te mjeku",
     connectCall: "Hyr në thirrje",
     soundSuccess: "Zëri punon",
     checkVolume: "Ngrije zërin e telefonit",
     testSoundButton: "Provo zërin",
     closedTitle: "Tani nuk ka mjek kujdestar",
-    closedBody: "Mjeku kujdestar përgjigjet çdo ditë nga ora 08:00 deri në 20:00. Deri atëherë mund të caktosh një thirrje me mjekun.",
+    closedBody: "Mjeku kujdestar është në dispozicion 24/7, çdo ditë. Nëse linja është e zënë, mund të caktosh një thirrje me mjekun.",
     book: "Cakto një thirrje",
     prepHeading: "Çfarë të përgatitësh ndërsa pret",
     steps: [
@@ -133,15 +165,23 @@ export const queueCopy = {
     stayOnPage: "Non chiudere la pagina. Sentirai un breve suono quando il medico è pronto.",
     doctorReady: "Il medico ti aspetta",
     pressButtonBelow: "Premi il pulsante qui sotto per iniziare la chiamata.",
-    positionText: (pos: number) => (pos > 0 ? `Sei il numero ${pos} in fila` : "Ora tocca a te"),
-    estimatedTime: (pos: number) => `Attesa: ${pos > 1 ? "circa 3–5 minuti" : "meno di un minuto"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "Sei in sala d'attesa"
+        : pos === 1
+          ? "Collegamento con un medico disponibile"
+          : "Ora tocca a te",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "Il primo medico di guardia disponibile si collegherà con te."
+        : "Resta su questa pagina, un medico risponderà a breve.",
     enterNow: "Entra dal medico",
     connectCall: "Entra nella chiamata",
     soundSuccess: "L'audio funziona",
     checkVolume: "Alza il volume",
     testSoundButton: "Prova l'audio",
     closedTitle: "Ora non c'è nessun medico di guardia",
-    closedBody: "Il medico di guardia risponde tutti i giorni dalle 08:00 alle 20:00. Intanto puoi prenotare una chiamata con il medico.",
+    closedBody: "Il medico di guardia è disponibile 24/7, tutti i giorni. Se la linea è occupata, puoi anche prenotare una chiamata.",
     book: "Prenota una chiamata",
     prepHeading: "Cosa preparare mentre aspetti",
     steps: [
@@ -158,15 +198,23 @@ export const queueCopy = {
     stayOnPage: "Ne zatvaraj ovu stranicu. Čut ćeš kratak zvuk kada liječnik bude spreman.",
     doctorReady: "Liječnik te čeka",
     pressButtonBelow: "Pritisni gumb niže kako bi započeo poziv.",
-    positionText: (pos: number) => (pos > 0 ? `U redu čekanja si broj ${pos}` : "Sada si na redu"),
-    estimatedTime: (pos: number) => `Očekivano čekanje: ${pos > 1 ? "oko 3–5 minuta" : "manje od minute"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "Nalaziš se u čekaonici"
+        : pos === 1
+          ? "Povezivanje sa slobodnim liječnikom"
+          : "Sada si na redu",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "Prvi slobodni dežurni liječnik javit će ti se čim bude dostupan."
+        : "Ostani na stranici, liječnik će se uskoro spojiti.",
     enterNow: "Javi se liječniku",
     connectCall: "Pridruži se pozivu",
     soundSuccess: "Zvuk radi",
     checkVolume: "Pojačaj glasnoću uređaja",
     testSoundButton: "Isprobaj zvuk",
     closedTitle: "Trenutačno nema dežurnog liječnika",
-    closedBody: "Dežurni liječnik dostupan je svaki dan od 08:00 do 20:00. Do tada možeš rezervirati poziv s liječnikom.",
+    closedBody: "Dežurni liječnik je dostupan 24/7, svaki dan. Ako je linija zauzeta, možeš rezervirati poziv u vrijeme koje ti odgovara.",
     book: "Rezerviraj poziv",
     prepHeading: "Što pripremiti dok čekaš",
     steps: [
@@ -183,15 +231,23 @@ export const queueCopy = {
     stayOnPage: "Ma phand kadi rig. Ka shunes xarno avazi kana o doktori si gata.",
     doctorReady: "O doktori azhukerel tut",
     pressButtonBelow: "Azba o butono tele te naches and-o svato.",
-    positionText: (pos: number) => (pos > 0 ? `Tu san o gin ${pos} and-o rendo` : "Akana avel cho rendo"),
-    estimatedTime: (pos: number) => `Azhukeripe: ${pos > 1 ? "pashe 3–5 minute" : "tela ekh minuta"}`,
+    positionText: (pos: number) =>
+      pos > 1
+        ? "San and-i azhukeripnaski soba"
+        : pos === 1
+          ? "Phandas tut jekhe slobodno doktoresa"
+          : "Akana avel cho rendo",
+    estimatedTime: (pos: number) =>
+      pos > 1
+        ? "O pervo slobodno doktori pe buchi ka avel tusa."
+        : "Ach pe kadi rig, o doktori sigo ka phandel pes.",
     enterNow: "Khuves ko doktori",
     connectCall: "Khuves and-o svato",
     soundSuccess: "O avazi kerel buchi",
     checkVolume: "Vazde o avazi may zurales",
     testSoundButton: "Zumav o avazi",
     closedTitle: "Akana nane doktori pe buchi",
-    closedBody: "O doktori del palpale sako dives katar 08:00 zhi ko 20:00. Zhi atunchi shay te alosares vrama vash svato e doktoresa.",
+    closedBody: "O doktori si kathe 24/7, sako dives. Te si pherdi i linija, shay te alosares vrama vash svato e doktoresa.",
     book: "Alosar vrama vash svato",
     prepHeading: "So te getosares zhi kay azhukeres",
     steps: [

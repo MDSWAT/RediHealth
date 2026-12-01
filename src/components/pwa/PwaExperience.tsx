@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ComponentType, type MouseEvent, type SVGProps } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentType, type MouseEvent, type SVGProps } from "react";
 import { usePathname } from "next/navigation";
 import styles from "@/components/layout/ChromeDialogs.module.css";
 import {
@@ -20,6 +20,10 @@ import { getPwaCopy, type PwaCopy } from "@/lib/i18n/pwa-copy";
 import { stripLangFromPathname } from "@/lib/i18n/routing";
 import { useCalmReducedMotion } from "@/lib/motion/tokens";
 import {
+  getCookieConsentSnapshot,
+  subscribeCookieConsent,
+} from "@/lib/privacy/cookie-consent";
+import {
   applyPwaUpdate,
   closePwaInstallDialog,
   dismissPwaBanner,
@@ -29,6 +33,8 @@ import {
   usePwaSnapshot,
   type InstallPlatform,
 } from "@/lib/pwa/pwa-state";
+
+const COOKIE_SERVER_SNAPSHOT = undefined;
 
 type StepIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -88,6 +94,11 @@ export function PwaExperience() {
   const isNotePage = barePath === "/health-check/note" || barePath.startsWith("/health-check/note/");
 
   const snapshot = usePwaSnapshot();
+  const cookieConsent = useSyncExternalStore(
+    subscribeCookieConsent,
+    getCookieConsentSnapshot,
+    () => COOKIE_SERVER_SNAPSHOT,
+  );
   const copy = getPwaCopy(lang);
   const reducedMotion = useCalmReducedMotion();
 
@@ -176,9 +187,14 @@ export function PwaExperience() {
     }
   };
 
+  const cookieBannerVisible = cookieConsent === null;
   const showUpdateToast = snapshot.hasUpdate && !isNotePage;
   const showInstallBanner =
-    snapshot.bannerVisible && !snapshot.isStandalone && !snapshot.hasUpdate && !isNotePage;
+    !cookieBannerVisible &&
+    snapshot.bannerVisible &&
+    !snapshot.isStandalone &&
+    !snapshot.hasUpdate &&
+    !isNotePage;
   const guide = getGuideConfig(snapshot.platform, copy);
 
   return (
@@ -188,7 +204,7 @@ export function PwaExperience() {
           role="status"
           aria-live="polite"
           data-floating-prompt=""
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 rounded-xl border border-border bg-card p-4 text-foreground shadow-(--shadow-card-hover) print:hidden sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[24rem] dark:border-white/12 dark:bg-ink-900 dark:text-paper"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-card p-4 text-foreground shadow-(--shadow-card-hover) print:hidden sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[24rem] dark:border-white/12 dark:bg-ink-900 dark:text-paper"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -233,7 +249,7 @@ export function PwaExperience() {
           role="region"
           aria-label={copy.bannerTitle}
           data-floating-prompt=""
-          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 rounded-xl border border-border bg-card p-4 text-foreground shadow-(--shadow-card-hover) print:hidden sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[24rem] dark:border-white/12 dark:bg-ink-900 dark:text-paper"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-card p-4 text-foreground shadow-(--shadow-card-hover) print:hidden sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[24rem] dark:border-white/12 dark:bg-ink-900 dark:text-paper"
         >
           <div className="flex items-start gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}

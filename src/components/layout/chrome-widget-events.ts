@@ -83,7 +83,7 @@ export const feedbackTriggerCopy: Record<Lang, { footerLink: string }> = {
     footerLink: "Lascia un parere",
   },
   hr: {
-    footerLink: "Ostavi povratnu informaciju",
+    footerLink: "Ostavi ocjenu",
   },
   rom: {
     footerLink: "Mekh feedback",

@@ -3,7 +3,7 @@
 import { captchaErrorMessage, useRecaptcha } from "@/components/security/RecaptchaProvider";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { AlertCircleIcon, CloseIcon, MailIcon } from "@/components/ui/icons";
+import { CloseIcon, MailIcon } from "@/components/ui/icons";
 import styles from "@/components/layout/ChromeDialogs.module.css";
 import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/lib/i18n/language-context";
@@ -397,9 +397,8 @@ export function ReportIssueWidget() {
             </div>
 
             {error ? (
-              <p id={errorId} role="alert" className="swap-in flex items-start gap-2 rounded-lg border border-primary/30 bg-primary-soft/50 px-3 py-2 text-body text-primary-active">
-                <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error.text}</span>
+              <p id={errorId} role="alert" className="swap-in rounded-lg border border-primary/30 bg-primary-soft/50 px-3 py-2 text-body text-primary-active">
+                {error.text}
               </p>
             ) : null}
             {success ? (
@@ -408,7 +407,7 @@ export function ReportIssueWidget() {
               </p>
             ) : null}
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 {t.cancel}
               </Button>

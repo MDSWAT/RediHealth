@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   FilterIcon,
+  RefreshIcon,
   SearchIcon,
   UserIcon,
 } from "@/components/ui/icons";
@@ -54,6 +55,8 @@ export function PatientsFilterBar({
   onAddPatient,
   onExportCSV,
   exportDisabled,
+  onRefresh,
+  isRefreshing = false,
 }: PatientsFilterBarProps) {
   const { lang } = useLanguage();
   const copy = panelDesignTranslations[lang];
@@ -329,11 +332,28 @@ export function PatientsFilterBar({
             onChange={(e) => onChangeSearchQuery(e.target.value)}
             placeholder={t.search}
             aria-label={t.search}
-            className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] pl-10 pr-4 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] pl-10 pr-4 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onRefresh ? (
+            <button
+              type="button"
+              onClick={() => void onRefresh()}
+              disabled={isRefreshing}
+              title={t.refreshTitle}
+              aria-keyshortcuts="Shift+R"
+              className="crm-button whitespace-nowrap border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] text-[var(--panel-ink)] hover:bg-[var(--panel-selection)] disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)]"
+            >
+              <RefreshIcon
+                aria-hidden="true"
+                className={`h-4 w-4 shrink-0 ${isRefreshing ? "animate-spin motion-reduce:animate-none" : ""}`}
+              />
+              <span>{isRefreshing ? t.refreshing : t.refresh}</span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={() => setShowFilters((prev) => !prev)}

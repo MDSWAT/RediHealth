@@ -22,7 +22,7 @@ function ViewAllLink({ href, label, className }: { href: string; label: string; 
       size="lg"
       className={cn("sm:px-5", className)}
     >
-      <span className="min-w-0 overflow-hidden text-ellipsis">{label}</span>
+      <span>{label}</span>
     </Button>
   );
 }

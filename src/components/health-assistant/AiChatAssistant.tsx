@@ -15,7 +15,9 @@ import {
   AI_CHAT_COPY,
   AI_CHAT_MAX_LENGTH,
 } from "@/components/health-assistant/ai-chat-copy";
+import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
 import { dangerPanel } from "@/components/health-assistant/step-ui";
+import { MediatorRequestModal } from "@/components/health-assistant/MediatorRequestModal";
 import { useReadAloud } from "@/components/health-check/readingTools";
 import { captchaErrorMessage, RecaptchaNotice, useRecaptcha } from "@/components/security/RecaptchaProvider";
 import { Button } from "@/components/ui/Button";
@@ -32,12 +34,23 @@ import { getOfflineUiCopy } from "@/lib/i18n/offline-copy";
 import { DEFAULT_LANG, withLangPrefix } from "@/lib/i18n/routing";
 import type { Lang } from "@/lib/i18n/translations";
 import type { AssistantResponse } from "@/lib/health-assistant";
+import { isOnlineDoctorAvailable } from "@/lib/online-doctor";
 import { isBrowserOffline, useOnlineStatus } from "@/lib/pwa/use-online-status";
 import {
   getOrCreateClientDeviceId,
   readCachedAiBlockUntil,
   writeCachedAiBlockUntil,
 } from "@/lib/security/client-device-id";
+
+const ONLINE_DOCTOR_LABEL: Record<Lang, string> = {
+  ro: "Medic online",
+  en: "Doctor online",
+  sq: "Mjek online",
+  it: "Medico online",
+  hr: "Liječnik online",
+  rom: "Doktori online",
+  ru: "Врач онлайн",
+};
 
 type CareLevel = AssistantResponse["careLevel"];
 
@@ -267,6 +280,8 @@ export function AiChatAssistant() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mediatorModalOpen, setMediatorModalOpen] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
   const [openPopover, setOpenPopover] = useState<"faq" | "info" | null>(null);
   const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
   const [dailyLimitResetAt, setDailyLimitResetAt] = useState<number | null>(null);
@@ -684,7 +699,7 @@ export function AiChatAssistant() {
       className={
         isFullscreen
           ? "fixed inset-0 z-[70] flex h-dvh w-screen flex-col overflow-hidden bg-card"
-          : "mx-auto flex h-[min(78dvh,46rem)] min-h-[30rem] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-(--shadow-card-hover) dark:border-ink-800 lg:h-[calc(100dvh-var(--site-header-h))] lg:min-h-[32rem] lg:max-w-none lg:rounded-none lg:border-0 lg:shadow-none"
+          : "flex h-[calc(100dvh-var(--chrome-h,4.6875rem))] min-h-0 w-full flex-1 flex-col overflow-hidden bg-card"
       }
     >
       {/* Single-row compact chat header (never wraps on mobile; aligns with site navbar on desktop) */}
@@ -723,7 +738,7 @@ export function AiChatAssistant() {
               aria-pressed={voiceRepliesEnabled}
               aria-label={voiceRepliesEnabled ? t.voiceOn : t.voiceOff}
               title={voiceRepliesEnabled ? t.voiceOn : t.voiceOff}
-              className={`press-row inline-flex h-10 min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 text-meta font-semibold transition-colors duration-(--dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 ${
+              className={`press-row inline-flex h-11 min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 text-meta font-semibold transition-colors duration-(--dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 ${
                 voiceRepliesEnabled
                   ? "border-rose-border bg-rose-tint text-rose-ink shadow-2xs"
                   : "border-border-control bg-background text-muted-foreground hover:border-rose-border/75 hover:text-foreground"
@@ -745,7 +760,7 @@ export function AiChatAssistant() {
             aria-expanded={openPopover === "info"}
             aria-label={chrome.infoButton}
             title={chrome.infoButton}
-            className={`press-row inline-flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-xl border transition-colors duration-(--dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`press-row inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors duration-(--dur-fast) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               openPopover === "info"
                 ? "border-rose-border bg-rose-tint text-rose-ink shadow-2xs"
                 : "border-border-control bg-background text-muted-foreground hover:border-rose-border/75 hover:bg-muted hover:text-foreground"
@@ -761,7 +776,7 @@ export function AiChatAssistant() {
             aria-pressed={isFullscreen}
             aria-label={isFullscreen ? chrome.fullscreenExit : chrome.fullscreenEnter}
             title={isFullscreen ? chrome.fullscreenExit : chrome.fullscreenEnter}
-            className="press-row inline-flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-control bg-background text-muted-foreground transition-colors duration-(--dur-fast) hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="press-row inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-control bg-background text-muted-foreground transition-colors duration-(--dur-fast) hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {isFullscreen ? <MinimizeIcon className="h-4 w-4" /> : <ExpandIcon className="h-4 w-4" />}
           </button>
@@ -774,7 +789,7 @@ export function AiChatAssistant() {
               disabled={isSubmitting || isDisabled}
               aria-label={t.newChat}
               title={t.newChat}
-              className="press-row inline-flex h-10 w-10 min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-control bg-background text-muted-foreground transition-colors duration-(--dur-fast) hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+              className="press-row inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-control bg-background text-muted-foreground transition-colors duration-(--dur-fast) hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
               <RefreshIcon className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -789,9 +804,44 @@ export function AiChatAssistant() {
             <p className="mt-2.5 rounded-xl border border-primary/25 bg-primary-soft px-3 py-2.5 text-meta font-medium leading-relaxed text-foreground">
               {t.emergencyNote}
             </p>
-            <div className="mt-3">
-              <Button href="tel:112" variant="primary" size="md" className="w-full justify-center">
+            <div className="mt-3 flex flex-col gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  setOpenPopover(null);
+                  setDialerOpen(true);
+                }}
+                className="w-full justify-center"
+              >
                 {t.call112}
+              </Button>
+              <Button href={withLangPrefix("/health-check", lang)} variant="outline" size="md" className="w-full justify-center">
+                {t.safety.symptomCheckerLink}
+              </Button>
+              <Button href={withLangPrefix("/find-help", lang)} variant="outline" size="md" className="w-full justify-center">
+                {chrome.quickNav.findHelp}
+              </Button>
+              {isOnlineDoctorAvailable(lang) ? (
+                <Button href={withLangPrefix("/medic-online", lang)} variant="outline" size="md" className="w-full justify-center">
+                  {ONLINE_DOCTOR_LABEL[lang]}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={() => {
+                  setOpenPopover(null);
+                  setMediatorModalOpen(true);
+                }}
+                className="w-full justify-center"
+              >
+                {chrome.quickNav.talkMediator}
+              </Button>
+              <Button href={withLangPrefix("/", lang)} variant="outline" size="md" className="w-full justify-center">
+                {chrome.quickNav.backHome}
               </Button>
             </div>
           </div>
@@ -804,18 +854,18 @@ export function AiChatAssistant() {
         role="log"
         aria-live="polite"
         aria-relevant="additions"
-        className="flex-1 overflow-y-auto bg-surface-subtle/45 dark:bg-ink-950/40"
+        className="min-h-0 flex-1 overflow-y-auto bg-surface-subtle/45 dark:bg-ink-950/40"
       >
         <div
           className={
             isFullscreen
-              ? "mx-auto flex w-full max-w-4xl flex-col space-y-4 px-4 py-6 sm:px-6 lg:py-8"
-              : "mx-auto flex w-full flex-col space-y-4 px-4 py-5 sm:px-6 lg:max-w-4xl lg:px-8 lg:py-8"
+              ? "mx-auto flex w-full max-w-4xl flex-col space-y-4 px-3.5 py-4 sm:px-6 lg:py-8"
+              : "mx-auto flex w-full flex-col space-y-4 px-3.5 py-4 sm:px-6 lg:max-w-4xl lg:px-8 lg:py-8"
           }
         >
         {/* Welcome bubble */}
         <div className="flex justify-start">
-          <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3.5 text-body text-foreground shadow-2xs sm:max-w-[78%] dark:border-ink-800 dark:bg-ink-900">
+          <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3.5 text-body text-foreground shadow-2xs sm:max-w-[78%] dark:border-ink-800 dark:bg-ink-900">
             <p className="leading-relaxed">{t.welcome}</p>
             {voice.available && (
               <div className="mt-2 flex justify-end">
@@ -831,7 +881,7 @@ export function AiChatAssistant() {
                       voice.speak([t.welcome]);
                     }
                   }}
-                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <VolumeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{voice.speaking && speakingMessageId === 0 ? t.stopVoice : t.listenReply}</span>
@@ -840,6 +890,34 @@ export function AiChatAssistant() {
             )}
           </div>
         </div>
+
+        {/* Gentle wayfinding links for low-digital-literacy visitors */}
+        {messages.length === 0 && (
+          <nav aria-label={chrome.quickNav.label} className="flex flex-wrap gap-2">
+            {[
+              { href: "/", label: chrome.quickNav.backHome },
+              { href: "/health-check", label: t.safety.symptomCheckerLink },
+              { href: "/find-help", label: chrome.quickNav.findHelp },
+              { href: "/mediatori#solicita", label: chrome.quickNav.talkMediator },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={withLangPrefix(item.href, lang)}
+                onClick={
+                  item.href === "/mediatori#solicita"
+                    ? (event) => {
+                        event.preventDefault();
+                        setMediatorModalOpen(true);
+                      }
+                    : undefined
+                }
+                className="press-row inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-border-control bg-card px-3.5 py-2 text-meta font-semibold text-foreground transition-colors duration-(--dur-fast) hover:border-sapphire/50 hover:bg-sapphire-soft/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-ink-800 dark:bg-ink-900"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {!isOnline && (
           <div
@@ -915,7 +993,7 @@ export function AiChatAssistant() {
                       )}
                       {message.careLevel === "emergency" && (
                         <div className="mt-3.5">
-                          <Button href="tel:112" variant="primary" size="lg">
+                          <Button type="button" variant="primary" size="lg" onClick={() => setDialerOpen(true)}>
                             <span className="whitespace-nowrap">{t.call112}</span>
                           </Button>
                         </div>
@@ -937,7 +1015,7 @@ export function AiChatAssistant() {
                             speakAssistantReply(message);
                           }
                         }}
-                        className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <VolumeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{voice.speaking && speakingMessageId === message.id ? t.stopVoice : t.listenReply}</span>
@@ -995,7 +1073,7 @@ export function AiChatAssistant() {
                   setSpeakingMessageId(null);
                 }
               }}
-              className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-lg border border-paper/20 bg-paper/10 px-3 py-1 text-meta font-semibold text-paper transition-colors duration-(--dur-fast) hover:bg-paper/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg border border-paper/20 bg-paper/10 px-3 py-1 text-meta font-semibold text-paper transition-colors duration-(--dur-fast) hover:bg-paper/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper"
             >
               {t.stopVoice}
             </button>
@@ -1006,7 +1084,7 @@ export function AiChatAssistant() {
       {/* Clean bottom chat composer (no disclaimer wall) */}
       <form
         onSubmit={handleSubmit}
-        className="shrink-0 border-t border-border bg-card p-3 sm:p-4 lg:px-8 lg:py-5 dark:border-ink-800"
+        className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-3 lg:px-8 lg:py-4 dark:border-ink-800"
       >
         <div className={isFullscreen ? "mx-auto w-full max-w-4xl" : "mx-auto w-full lg:max-w-4xl"}>
         {isDisabled ? (
@@ -1169,10 +1247,17 @@ export function AiChatAssistant() {
   );
 
   return (
-    <main id="main-content" className="flex flex-1 flex-col bg-background py-4 sm:py-6 lg:bg-card lg:py-0">
-      <div className="mx-auto flex w-full max-w-[80rem] flex-1 flex-col px-5 sm:px-6 lg:max-w-none lg:px-0">
+    <main id="main-content" className="flex min-h-0 flex-1 flex-col bg-card p-0">
+      <div className="flex min-h-0 w-full flex-1 flex-col p-0">
         {chatShell}
       </div>
+      <MediatorRequestModal
+        open={mediatorModalOpen}
+        onOpenChange={setMediatorModalOpen}
+        hideTrigger
+        defaultScenario="ai-assistant"
+      />
+      <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} />
     </main>
   );
 }

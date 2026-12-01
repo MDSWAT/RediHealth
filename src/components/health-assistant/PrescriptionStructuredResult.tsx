@@ -1,12 +1,17 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { ChevronDownIcon, PhoneIcon, PrinterIcon } from "@/components/ui/icons";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { CheckCircleIcon, ChevronDownIcon, DownloadIcon, PhoneIcon, PrinterIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Button";
+import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
 import { FamilyShareButton } from "@/components/ui/FamilyShareButton";
 import { PrescriptionAudioPlayer } from "@/components/health-assistant/PrescriptionAudioPlayer";
 import { UniversalDoctorExit } from "@/components/health-assistant/UniversalDoctorExit";
 import { type AssistantCopy, useAssistantCopy } from "@/components/health-assistant/assistant-copy";
+import {
+  downloadOfflineMedicineSheet,
+  getOfflineSavedCopy,
+} from "@/components/health-assistant/prescription-download";
 import { useReadAloud } from "@/components/health-check/readingTools";
 import type { DocumentSourceKind, PrescribedMedicineItem } from "@/lib/health-assistant";
 import type { Lang } from "@/lib/i18n/translations";
@@ -506,7 +511,16 @@ export function PrescriptionStructuredResult({
 
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const [activeSpeechCard, setActiveSpeechCard] = useState<number | null>(null);
+  const [dialerOpen, setDialerOpen] = useState(false);
+  const downloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (downloadTimerRef.current) clearTimeout(downloadTimerRef.current);
+    };
+  }, []);
 
   // The timetable sheet is for a schedule that was actually written down. A typed lookup has no
   // times of day, so it prints as the cards on screen, not as a table of empty columns.
@@ -533,7 +547,7 @@ export function PrescriptionStructuredResult({
       med.stoppingGuidance ? `${result.stoppingGuidanceLabel}: ${med.stoppingGuidance}` : null,
     ].filter(Boolean);
     const head = `${med.name}${med.strength ? ` (${med.strength})` : ""}`;
-    return metaParts.length > 0 ? `${head} — ${metaParts.join(", ")}` : head;
+    return metaParts.length > 0 ? `${head} - ${metaParts.join(", ")}` : head;
   });
   const familyShareText = [
     ...(familyShareLines.length > 0 ? familyShareLines : message ? [message] : []),
@@ -577,6 +591,31 @@ export function PrescriptionStructuredResult({
     });
   }
 
+  function handleDownload() {
+    const offlineCopy = getOfflineSavedCopy(lang);
+    downloadOfflineMedicineSheet({
+      lang,
+      heading: resultHeading,
+      lead: resultLead,
+      medicines: validMedicines,
+      explanationBlocks,
+      transcript: transcript || undefined,
+      transcriptHeading: transcriptSectionHeading,
+      nameNotice,
+      safetyRules,
+      resultCopy: result,
+      savedDateLabel: offlineCopy.savedOn,
+      dateStr: printedDate,
+      medicineColLabel: fridge.medicineCol,
+      notesColLabel: fridge.notesCol,
+      footerNotice: `${fridge.footer}${safetyRules[0] ? ` ${safetyRules[0]}` : ""}`,
+      deriveTimeSlots: deriveSafeTimeSlots,
+    });
+    setDownloaded(true);
+    if (downloadTimerRef.current) clearTimeout(downloadTimerRef.current);
+    downloadTimerRef.current = setTimeout(() => setDownloaded(false), 3000);
+  }
+
   function handleToggleCardSpeech(index: number, med: PrescribedMedicineItem) {
     if (voice.speaking && activeSpeechCard === index) {
       voice.stop();
@@ -604,6 +643,21 @@ export function PrescriptionStructuredResult({
         <div className="flex max-w-full flex-wrap items-center gap-2 print:hidden">
           <FamilyShareButton align="left" title={resultHeading} text={familyShareText} lang={lang} />
           <PrescriptionAudioPlayer speechText={speechText} />
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={handleDownload}
+            aria-label={result.downloadAria}
+            data-testid="prescription-download-button"
+          >
+            {downloaded ? (
+              <CheckCircleIcon className="h-4 w-4 shrink-0 text-sapphire" aria-hidden="true" />
+            ) : (
+              <DownloadIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span aria-live="polite">{downloaded ? result.downloaded : result.download}</span>
+          </Button>
           <Button type="button" variant="outline" size="md" onClick={handlePrint} aria-label={result.printAria}>
             <PrinterIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{result.print}</span>
@@ -617,7 +671,13 @@ export function PrescriptionStructuredResult({
           className="mt-6 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary-soft/55 p-4 dark:border-primary/40 dark:bg-primary/15 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="text-body font-medium text-foreground">{result.emergency}</p>
-          <Button href="tel:112" variant="primary" size="md" className="shrink-0">
+          <Button
+            type="button"
+            onClick={() => setDialerOpen(true)}
+            variant="primary"
+            size="md"
+            className="shrink-0"
+          >
             <PhoneIcon className="h-4 w-4 shrink-0" />
             <span>{symptoms.callNow}</span>
           </Button>
@@ -802,7 +862,7 @@ export function PrescriptionStructuredResult({
                               </p>
                             ) : (
                               <p className="mt-2 text-body text-muted-foreground">
-                                <span aria-hidden="true">—</span>
+                                <span aria-hidden="true">–</span>
                                 <span className="sr-only">{result.noDoseAria}</span>
                               </p>
                             )}
@@ -1027,16 +1087,16 @@ export function PrescriptionStructuredResult({
                       {med.purpose ? <p className="mt-1 text-sm leading-snug">{med.purpose}</p> : null}
                     </td>
                     <td className="border-r border-black px-3 py-3 text-center text-lg font-bold">
-                      {slots.morning || "—"}
+                      {slots.morning || "–"}
                     </td>
                     <td className="border-r border-black px-3 py-3 text-center text-lg font-bold">
-                      {slots.midday || "—"}
+                      {slots.midday || "–"}
                     </td>
                     <td className="border-r border-black px-3 py-3 text-center text-lg font-bold">
-                      {slots.evening || "—"}
+                      {slots.evening || "–"}
                     </td>
                     <td className="border-r border-black px-3 py-3 text-center text-lg font-bold">
-                      {slots.bedtime || "—"}
+                      {slots.bedtime || "–"}
                     </td>
                     <td className="px-3 py-3 text-base leading-snug">
                       {notes.length > 0 ? (
@@ -1046,7 +1106,7 @@ export function PrescriptionStructuredResult({
                           ))}
                         </ul>
                       ) : (
-                        "—"
+                        "–"
                       )}
                     </td>
                   </tr>
@@ -1060,6 +1120,8 @@ export function PrescriptionStructuredResult({
           </p>
         </section>
       ) : null}
+
+      <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} />
     </div>
   );
 }

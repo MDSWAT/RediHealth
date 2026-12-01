@@ -204,13 +204,10 @@ export function BookingSmsConfirmation({
         <dd className="text-foreground">{confirmation.patientName}</dd>
       </dl>
 
-      <div className="mt-5 flex items-start gap-3">
-        <PhoneIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-        <div className="text-body">
-          <p className="font-semibold text-foreground">{copy.smsTitle(confirmation.patientPhone)}</p>
-          <p className="mt-1 text-muted-foreground">{confirmation.smsMessage}</p>
-          {confirmation.whatsappSent && <p className="mt-1 text-muted-foreground">{copy.whatsAppSent}</p>}
-        </div>
+      <div className="mt-5 text-body">
+        <p className="font-semibold text-foreground">{copy.smsTitle(confirmation.patientPhone)}</p>
+        <p className="mt-1 text-muted-foreground">{confirmation.smsMessage}</p>
+        {confirmation.whatsappSent && <p className="mt-1 text-muted-foreground">{copy.whatsAppSent}</p>}
       </div>
 
       <div className="mt-8 space-y-2.5">

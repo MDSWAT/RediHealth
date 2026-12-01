@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /**
@@ -61,10 +61,10 @@ export function HealthArticleBackLink({
     <nav aria-label={navAriaLabel ?? label} className={cn("mb-3 print:hidden", className)}>
       <Link
         href={href}
-        className="group -ml-2.5 inline-flex min-h-12 max-w-full items-center gap-2 rounded-lg px-2.5 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:whitespace-nowrap"
+        className="group -ml-2.5 inline-flex min-h-12 max-w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-meta font-semibold text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
       >
-        <ArrowRightIcon
-          className="h-4 w-4 shrink-0 rotate-180 transition-transform duration-(--dur-fast) ease-(--ease-out-calm) group-hover:-translate-x-0.5 motion-reduce:transition-none"
+        <ArrowLeftIcon
+          className="h-4 w-4 shrink-0 transition-transform duration-(--dur-fast) ease-(--ease-out-calm) group-hover:-translate-x-0.5 motion-reduce:transition-none"
           aria-hidden="true"
         />
         <span>{label}</span>

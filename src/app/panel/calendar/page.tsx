@@ -20,12 +20,11 @@ export default async function CalendarPage() {
 
   const userEmail = session.user.email || "staff account";
   const workerContext = await getUserWorkerContext(userEmail);
-  if (!workerContext.workerId) redirect(await withRequestLangPrefix("/sign-in"));
-
+  if (!workerContext.workerId && !workerContext.lookupFailed) redirect(await withRequestLangPrefix("/sign-in"));
 
   let patients: PatientItem[] = [];
   let pendingRequestsCount = 0;
-  let databaseAvailable = isCountryConfigured(workerContext.country);
+  let databaseAvailable = isCountryConfigured(workerContext.country) && !workerContext.lookupFailed;
 
   if (databaseAvailable) {
     try {

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { CheckCircleIcon, AlertCircleIcon, FileTextIcon } from "@/components/ui/icons";
+import { FileTextIcon } from "@/components/ui/icons";
+import { usePanelRuntime } from "@/components/panel/PanelRuntime";
 import type { CareRecommendationRecord } from "@/lib/types/telemetry";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translations, type Lang } from "@/lib/i18n/translations";
@@ -213,6 +214,7 @@ export function DoctorRecommendationPublisher({
   onPublished,
 }: DoctorRecommendationPublisherProps) {
   const { lang } = useSafeLanguage();
+  const { request } = usePanelRuntime();
   const copy = publisherCopy[lang] ?? publisherCopy.ro;
   const patientName = patientNameProp ?? copy.patient;
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState("");
@@ -253,7 +255,7 @@ export function DoctorRecommendationPublisher({
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`/api/meetings/${meetingId}/publish-recommendation`, {
+      const response = await request(`/api/meetings/${meetingId}/publish-recommendation`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -297,19 +299,20 @@ export function DoctorRecommendationPublisher({
       </div>
 
       {statusMessage && (
-        <div className="mb-4 rounded-lg bg-sapphire-soft border border-sapphire-border/40 p-3 text-meta text-sapphire font-medium flex items-center gap-2">
-          <CheckCircleIcon className="h-4 w-4 shrink-0" />
-          <span>{statusMessage}</span>
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-sapphire-border/40 bg-sapphire-soft p-3 text-meta font-medium text-sapphire"
+        >
+          {statusMessage}
         </div>
       )}
 
       {errorMessage && (
         <div
           role="alert"
-          className="mb-4 rounded-lg border border-primary/30 bg-primary-soft/75 p-3 text-body font-medium text-foreground dark:border-ruby-300/35 dark:bg-primary/15 dark:text-paper flex items-center gap-2"
+          className="mb-4 rounded-lg border border-primary/30 bg-primary-soft/75 p-3 text-body font-medium text-foreground dark:border-ruby-300/35 dark:bg-primary/15 dark:text-paper"
         >
-          <AlertCircleIcon className="h-4 w-4 shrink-0 text-primary dark:text-ruby-300" />
-          <span>{errorMessage}</span>
+          {errorMessage}
         </div>
       )}
 
@@ -334,15 +337,15 @@ export function DoctorRecommendationPublisher({
           <label className="block text-meta font-semibold text-foreground mb-1">
             {copy.stepsLabel}
           </label>
-          <div className="space-y-2 mb-2">
+          <div className="mb-2 space-y-2">
             {steps.map((st, i) => (
-              <div key={i} className="flex items-center gap-2 rounded-md border border-border bg-muted/30 p-2 text-meta">
-                <span className="font-bold text-sapphire">{i + 1}.</span>
-                <span className="flex-1 text-foreground">{st}</span>
+              <div key={i} className="flex items-center gap-2 rounded-md border border-border bg-muted/30 py-1 pr-1 pl-3 text-meta">
+                <span className="font-bold text-sapphire tabular-nums">{i + 1}.</span>
+                <span className="min-w-0 flex-1 text-foreground">{st}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveStep(i)}
-                  className="text-muted-foreground hover:text-foreground dark:hover:text-paper px-1"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-paper"
                   aria-label={copy.removeStep}
                 >
                   ✕
@@ -379,22 +382,22 @@ export function DoctorRecommendationPublisher({
           <p className="text-meta text-muted-foreground mb-1.5">
             {copy.warningsHelp}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="space-y-2">
             {warningSigns.map((sign, i) => (
-              <span
+              <div
                 key={i}
-                className="inline-flex items-center gap-1.5 rounded-md border border-amber-care-border bg-amber-care-soft/80 px-2.5 py-1 text-meta text-amber-care-hover font-medium dark:border-amber-care/40 dark:bg-amber-care/15 dark:text-amber-care-border"
+                className="flex items-center justify-between gap-2 rounded-md border border-amber-care-border/70 bg-amber-care-soft/45 py-1 pr-1 pl-3 text-meta font-medium text-foreground dark:border-amber-care/40 dark:bg-amber-care/15"
               >
-                {sign}
+                <span className="min-w-0 flex-1">{sign}</span>
                 <button
                   type="button"
                   onClick={() => setWarningSigns((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="text-amber-care hover:text-amber-care-hover dark:text-amber-care-border dark:hover:text-paper ml-1 font-bold"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-amber-care-hover transition-colors hover:bg-amber-care-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-care-border dark:hover:text-paper"
                   aria-label={copy.removeWarning}
                 >
                   ✕
                 </button>
-              </span>
+              </div>
             ))}
           </div>
         </div>

@@ -527,7 +527,7 @@ export function RomaniaCountyMap({
         {shown ? (
           <>
             {prefix} <strong className="font-semibold text-foreground">{label(shown)}</strong>
-            {hubs.has(shown) && <span> — {m.hasAlertsSuffix}</span>}
+            {hubs.has(shown) && <span>, {m.hasAlertsSuffix}</span>}
           </>
         ) : (
           <>

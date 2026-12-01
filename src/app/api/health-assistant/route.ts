@@ -10,6 +10,7 @@ import {
   buildVisionUserText,
   detectOffTopicRequest,
   isPromptInjectionAttempt,
+  normalizeJsonPayload,
   parseAssistantReply,
 } from "@/lib/health-assistant";
 import { detectEmergencyText } from "@/lib/emergency-detection";
@@ -149,6 +150,77 @@ export async function GET(request: Request) {
     { headers: { "Cache-Control": "no-store" } },
   );
   return attachAiDeviceCookie(response, deviceIdentity);
+}
+
+const NO_MEDICATION_DELIVERY_POLICY = `
+MEDICATION DELIVERY AND ORDERING POLICY:
+- RediHealth does NOT sell, prescribe, order, or deliver medications.
+- If the user asks to order, buy, or get medicines delivered (or asks whether RediHealth delivers medicines), set "outOfScope": false, "responseKind": "platform_info", "urgency": "routine", "careLevel": "routine", "possibleCause": "", and clearly explain in the user's language that RediHealth does not order or deliver medications. Direct them to visit a nearby pharmacy using the Find help tool (/find-help) or ask a community health mediator (/mediatori) for help getting medicines or a prescription.
+
+CONCISE COMPLETE SENTENCES POLICY:
+- Keep every warning item under 160 characters as a complete sentence, every side effect item under 130 characters, purpose under 200 characters, benefitTimeline under 200 characters, stoppingGuidance under 280 characters, and confidenceReason under 200 characters. Never leave a sentence incomplete.`;
+
+function trimAtCleanBoundary(value: unknown, maxLength: number): unknown {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  const slice = trimmed.slice(0, maxLength);
+  const sentenceMatches = Array.from(slice.matchAll(/[.!?](?:\s|$)/g));
+  const lastSentence = sentenceMatches.at(-1);
+  if (lastSentence && typeof lastSentence.index === "number" && lastSentence.index >= Math.floor(maxLength * 0.45)) {
+    return slice.slice(0, lastSentence.index + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(" ");
+  if (lastSpace >= Math.floor(maxLength * 0.5)) {
+    const clean = slice.slice(0, lastSpace).replace(/[,;:\s-]+$/, "").trim();
+    return clean ? `${clean}.` : slice.trim();
+  }
+  return slice.trim();
+}
+
+/**
+ * Prevents mid-word truncation before `parseAssistantReply` applies hard `.slice(0, maxLength)` limits
+ * on structured medicine fields (e.g. `"vomit blo"`).
+ */
+function preventMidWordTruncation(rawText: string): string {
+  try {
+    const payload = JSON.parse(normalizeJsonPayload(rawText)) as Record<string, unknown>;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return rawText;
+
+    if (typeof payload.confidenceReason === "string") {
+      payload.confidenceReason = trimAtCleanBoundary(payload.confidenceReason, 240);
+    }
+
+    if (Array.isArray(payload.medicines)) {
+      payload.medicines = payload.medicines.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+        const med = { ...(item as Record<string, unknown>) };
+        med.name = trimAtCleanBoundary(med.name, 160);
+        med.activeIngredient = trimAtCleanBoundary(med.activeIngredient, 120);
+        med.form = trimAtCleanBoundary(med.form, 80);
+        med.strength = trimAtCleanBoundary(med.strength, 80);
+        med.purpose = trimAtCleanBoundary(med.purpose, 240);
+        med.morning = trimAtCleanBoundary(med.morning, 120);
+        med.midday = trimAtCleanBoundary(med.midday, 120);
+        med.evening = trimAtCleanBoundary(med.evening, 120);
+        med.bedtime = trimAtCleanBoundary(med.bedtime, 120);
+        med.duration = trimAtCleanBoundary(med.duration, 120);
+        med.benefitTimeline = trimAtCleanBoundary(med.benefitTimeline, 240);
+        med.stoppingGuidance = trimAtCleanBoundary(med.stoppingGuidance, 320);
+        if (Array.isArray(med.warnings)) {
+          med.warnings = med.warnings.map((w) => trimAtCleanBoundary(w, 200));
+        }
+        if (Array.isArray(med.sideEffects)) {
+          med.sideEffects = med.sideEffects.map((s) => trimAtCleanBoundary(s, 160));
+        }
+        return med;
+      });
+    }
+
+    return JSON.stringify(payload);
+  } catch {
+    return rawText;
+  }
 }
 
 export async function POST(request: Request) {
@@ -353,11 +425,12 @@ export async function POST(request: Request) {
     .filter((entry) => !detectOffTopicRequest(entry.content))
     .map((entry) => entry.formatted);
 
-  const system = isMedicineLookup
+  const baseSystem = isMedicineLookup
     ? buildMedicineLookupSystemInstruction(lang)
     : hasImage
       ? buildVisionSystemInstruction(lang)
       : buildSystemInstruction(lang);
+  const system = `${baseSystem}\n${NO_MEDICATION_DELIVERY_POLICY}`;
   const userText = isMedicineLookup
     ? buildMedicineLookupUserText({ medicineName, prescriptionContext })
     : hasImage
@@ -420,7 +493,8 @@ export async function POST(request: Request) {
   });
 
   try {
-    const parsed = parseAssistantReply(generated.text, lang, { hasImage, isMedicineLookup });
+    const cleanReplyText = preventMidWordTruncation(generated.text);
+    const parsed = parseAssistantReply(cleanReplyText, lang, { hasImage, isMedicineLookup });
     if (parsed.outOfScope) {
       await recordOffTopicStrike({ deviceKeys: deviceIdentity.deviceKeys, ip });
     }

@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, m } from "motion/react";
 import {
-  ChevronRightIcon,
   DownloadIcon,
   PhoneIcon,
-  ShieldIcon,
   UsersIcon,
 } from "@/components/ui/icons";
 import { useReadAloud } from "@/components/health-check/readingTools";
@@ -467,8 +465,6 @@ export function SmsPhoneAuthModal({
     }
   };
 
-  // Dynamic anticipation hairline progress + behavioural subtitle state
-  const hairlineScale = step === 2 ? 1 : phoneReady ? 0.78 : phoneFocused || cleanDigits.length > 0 ? 0.56 : 0.36;
   const activeSubtitleKey = step === 2 ? "step2" : phoneReady ? "ready" : "default";
   const activeSubtitle =
     step === 2 ? copy.step2Subtitle(phone) : phoneReady ? surfaceCopy.card.phoneReadyHint : page.subtitle;
@@ -485,14 +481,6 @@ export function SmsPhoneAuthModal({
           : "relative overflow-hidden rounded-2xl border border-border/90 bg-card text-foreground shadow-(--shadow-card-hover) dark:border-white/12 dark:bg-ink-900 dark:text-paper"
       }
     >
-      {/* Hairline progress bar driven by live form readiness */}
-      <div className="relative z-10 h-[2px] w-full bg-foreground/8 dark:bg-white/10" aria-hidden="true">
-        <div
-          className="h-full origin-left bg-sapphire transition-transform duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none dark:bg-sapphire-border"
-          style={{ transform: `scaleX(${hairlineScale})` }}
-        />
-      </div>
-
       <div
         className={
           embedded
@@ -730,21 +718,16 @@ export function SmsPhoneAuthModal({
         <div className="mt-6 border-t border-border/80 pt-4 dark:border-white/10">
           <Link
             href={withLangPrefix("/mediatori#solicita", lang)}
-            className={`group press-row -mx-1 flex min-h-11 max-w-full items-center justify-between gap-3 whitespace-nowrap rounded-md px-1 text-body font-medium text-muted-foreground transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-muted/60 hover:text-foreground dark:text-mist dark:hover:bg-white/[0.06] dark:hover:text-paper ${FOCUS_RING}`}
+            className={`group press-row -mx-1 flex min-h-11 max-w-full items-center gap-3 whitespace-nowrap rounded-md px-1 text-body font-medium text-muted-foreground transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-muted/60 hover:text-foreground dark:text-mist dark:hover:bg-white/[0.06] dark:hover:text-paper ${FOCUS_RING}`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <UsersIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-care" />
               <span className="min-w-0 truncate">{copy.fallbackLinkText}</span>
             </span>
-            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
           </Link>
           {embedded ? (
-            <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground/90 dark:text-mist/80">
-              <ShieldIcon
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-sapphire dark:text-sapphire-border"
-              />
-              <span>{surfaceCopy.privacyNote}</span>
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground/90 dark:text-mist/80">
+              {surfaceCopy.privacyNote}
             </p>
           ) : null}
         </div>

@@ -20,6 +20,8 @@ type PanelTranslations = {
     reportIssue: string;
     followups: string;
     calendar: string;
+    fieldWork: string;
+    moreTools: string;
     mediator: string;
     manage: string;
     expandNav: string;
@@ -82,11 +84,19 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Сообщить о проблеме",
       followups: "Последующие действия",
       calendar: "Календарь",
+      fieldWork: "В поле",
+      moreTools: "Другие инструменты",
       mediator: "Новое дело медиатора",
       manage: "Управление",
       expandNav: "Развернуть меню",
       minimizeNav: "Свернуть меню",
-      pendingRequests: (count) => (count === 1 ? "1 request needs attention" : `${count} запросы требуют внимания`),
+      pendingRequests: (count) => {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${count} запрос требует внимания`;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} запроса требуют внимания`;
+        return `${count} запросов требуют внимания`;
+      },
       overdueFollowups: (count) => `${count} просроченные последующие действия`,
       returnToWebsite: "Вернуться на сайт",
       signOut: "Выйти",
@@ -122,13 +132,13 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       subtitle: "Кто, что и когда изменил.",
       searchPlaceholder: "Поиск по человеку, действию или деталям",
       refresh: "Обновить",
-      refreshing: "Освежающий...",
+      refreshing: "Обновление...",
       noDatabase: "База данных не подключена. Подключите PostgreSQL и запустите миграцию.",
       noEntries: "Пока нет активности.",
       when: "Когда",
       actor: "Кто",
-      action: "Action",
-      entity: "Товар",
+      action: "Действие",
+      entity: "Объект",
       details: "Подробности",
       unknownActor: "Неизвестно",
     },
@@ -143,6 +153,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Report a problem",
       followups: "Follow-ups",
       calendar: "Calendar",
+      fieldWork: "Field work",
+      moreTools: "More tools",
       mediator: "New mediator case",
       manage: "Manage",
       expandNav: "Expand menu",
@@ -203,6 +215,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Raportează o problemă",
       followups: "Monitorizări",
       calendar: "Calendar",
+      fieldWork: "Teren",
+      moreTools: "Mai multe instrumente",
       mediator: "Caz nou de mediere",
       manage: "Administrare",
       expandNav: "Deschide meniul lateral",
@@ -263,6 +277,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Raporto një problem",
       followups: "Ndjekjet",
       calendar: "Kalendari",
+      fieldWork: "Terreni",
+      moreTools: "Më shumë mjete",
       mediator: "Rast i ri i mediatorit",
       manage: "Administrimi",
       expandNav: "Hap menunë anësore",
@@ -323,6 +339,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Segnala un problema",
       followups: "Follow-up",
       calendar: "Calendario",
+      fieldWork: "Sul campo",
+      moreTools: "Altri strumenti",
       mediator: "Nuovo caso di mediazione",
       manage: "Gestione",
       expandNav: "Apri il menu laterale",
@@ -383,6 +401,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Prijavi problem",
       followups: "Kontrolni pregledi",
       calendar: "Kalendar",
+      fieldWork: "Teren",
+      moreTools: "Više alata",
       mediator: "Novi slučaj medijacije",
       manage: "Upravljanje",
       expandNav: "Proširi izbornik",
@@ -443,6 +463,8 @@ export const panelTranslations: Record<Lang, PanelTranslations> = {
       reportIssue: "Phen ekh pharimos",
       followups: "Kontrole",
       calendar: "Kalendaro",
+      fieldWork: "Teren",
+      moreTools: "May but instrumenturya",
       mediator: "Nevo kazo mediatoresko",
       manage: "Administraciya",
       expandNav: "Putar o meniu",

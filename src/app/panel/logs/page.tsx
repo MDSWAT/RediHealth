@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ActivityLogsDashboard } from "@/components/panel/ActivityLogsDashboard";
+import { countAttentionRequests } from "@/lib/data/requests";
 import { getCountryDatabase, isCountryConfigured, type RowDataPacket } from "@/lib/database";
 import { withRequestLangPrefix } from "@/lib/i18n/server-routing";
 import type { ActivityLogItem } from "@/lib/types/activity-log";
@@ -52,16 +53,21 @@ export default async function ActivityLogsPage() {
 
   let databaseAvailable = isCountryConfigured(workerContext.country);
   let logs: ActivityLogItem[] = [];
+  let pendingRequestsCount = 0;
 
   if (databaseAvailable) {
     try {
-      const [rows] = await getCountryDatabase(workerContext.country).query<ActivityLogRow[]>(
-        `SELECT id, actor_worker_id, actor_name, actor_email, actor_role,
-                action, entity_type, entity_id, details_json, ip_address, created_at
-         FROM activity_logs
-         ORDER BY created_at DESC, id DESC
-         LIMIT 100`,
-      );
+      const [[rows], pendingCount] = await Promise.all([
+        getCountryDatabase(workerContext.country).query<ActivityLogRow[]>(
+          `SELECT id, actor_worker_id, actor_name, actor_email, actor_role,
+                  action, entity_type, entity_id, details_json, ip_address, created_at
+           FROM activity_logs
+           ORDER BY created_at DESC, id DESC
+           LIMIT 100`,
+        ),
+        countAttentionRequests(workerContext.country).catch(() => 0),
+      ]);
+      pendingRequestsCount = pendingCount;
 
       logs = rows.map((row) => ({
         id: String(row.id),
@@ -90,6 +96,7 @@ export default async function ActivityLogsPage() {
       isAdmin={workerContext.isAdmin}
       isSuperAdmin={workerContext.isSuperAdmin}
       databaseAvailable={databaseAvailable}
+      pendingRequestsCount={pendingRequestsCount}
     />
   );
 }

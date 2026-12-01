@@ -7,8 +7,13 @@ import { useReadAloud } from "@/components/health-check/readingTools";
 import { useSheetDialog } from "@/components/news/use-sheet-dialog";
 import { prefersCalmOrReducedMotion } from "@/lib/comfort-preferences";
 import { Button } from "@/components/ui/Button";
+import { HealthArticleBackLink } from "@/components/health-information/HealthArticleShell";
 import { ListenButton } from "@/components/ui/ListenButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { contulMeuCopy } from "@/components/portal/contul-meu-copy";
+import { withLangPrefix } from "@/lib/i18n/routing";
+import { isOnlineDoctorAvailable } from "@/lib/online-doctor";
+import type { Lang } from "@/lib/i18n/translations";
 import { AlertCircleIcon, CheckIcon, ClockIcon, FilterIcon, GlobeIcon, PhoneIcon, PinIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import { FamilyShareButton } from "@/components/ui/FamilyShareButton";
 import { LocationFilterPopover } from "@/components/find-help/LocationFilterPopover";
@@ -533,6 +538,54 @@ function FilterToggleButton({
     </button>
   );
 }
+
+const FIND_HELP_WAYFINDING: Record<
+  Lang,
+  { heading: string; medicOnline: string; getHelp: string; mediator: string }
+> = {
+  ro: {
+    heading: "Alte moduri de ajutor",
+    medicOnline: "Vorbește cu un medic online",
+    getHelp: "Cere ajutor medical",
+    mediator: "Cere un mediator sanitar",
+  },
+  en: {
+    heading: "Other ways to get help",
+    medicOnline: "Talk to a doctor online",
+    getHelp: "Request medical help",
+    mediator: "Ask a health mediator",
+  },
+  sq: {
+    heading: "Mënyra të tjera ndihme",
+    medicOnline: "Fol me një mjek online",
+    getHelp: "Kërko ndihmë mjekësore",
+    mediator: "Kërko një mediator shëndeti",
+  },
+  it: {
+    heading: "Altri modi per avere aiuto",
+    medicOnline: "Parla con un medico online",
+    getHelp: "Richiedi aiuto medico",
+    mediator: "Chiedi un mediatore",
+  },
+  hr: {
+    heading: "Drugi načini pomoći",
+    medicOnline: "Razgovaraj s liječnikom online",
+    getHelp: "Zatraži medicinsku pomoć",
+    mediator: "Zatraži medijatora",
+  },
+  rom: {
+    heading: "Aver droma vash zhutimos",
+    medicOnline: "De svato e doktoresa online",
+    getHelp: "Mang doktoresko zhutimos",
+    mediator: "Mang jekhe mediatores",
+  },
+  ru: {
+    heading: "Другие способы помощи",
+    medicOnline: "Поговорить с врачом онлайн",
+    getHelp: "Запросить помощь",
+    mediator: "Попросить медиатора",
+  },
+};
 
 export function FindHelpExplorer({
   initialCountry,
@@ -1322,7 +1375,7 @@ export function FindHelpExplorer({
                   setSearchInput(next);
                   if (!next) setSearch("");
                 }}
-                placeholder={copy.searchPlaceholder}
+                placeholder={copy.searchHint}
                 title={copy.searchPlaceholder}
                 className={`field-focus peer min-h-12 w-full rounded-(--radius-control) border border-border-control bg-card py-2 pl-10 text-body text-foreground shadow-(--shadow-card-rest) motion-reduce:transition-none placeholder:text-muted-foreground dark:bg-ink-950/40 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${
                   searchInput ? "pr-12" : "pr-3.5"
@@ -1592,6 +1645,13 @@ export function FindHelpExplorer({
     <div>
       {/* Row 1: Unified page header with utility actions */}
       <PageHeader
+        above={
+          <HealthArticleBackLink
+            href={withLangPrefix("/", lang)}
+            label={(contulMeuCopy[lang] ?? contulMeuCopy.ro).backHome}
+            className="mb-0"
+          />
+        }
         title={page.listTitle}
         lead={page.listSubtitle}
         actions={
@@ -1655,7 +1715,7 @@ export function FindHelpExplorer({
                   setSearchInput(next);
                   if (!next) setSearch("");
                 }}
-                placeholder={copy.searchPlaceholder}
+                placeholder={copy.searchHint}
                 title={copy.searchPlaceholder}
                 className={`field-focus peer min-h-11 w-full rounded-(--radius-control) border border-border-control bg-background py-2 pl-9 text-body text-foreground placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden ${
                   searchInput ? "pr-11" : "pr-3"
@@ -1794,9 +1854,9 @@ export function FindHelpExplorer({
               ) : null}
             </p>
 
-            {(area.kind === "point" || filtered) && (
+            {((area.kind === "point" && displayedInstitutes.length > 0) || filtered) && (
               <div className="flex flex-wrap items-center gap-2">
-                {area.kind === "point" && (
+                {area.kind === "point" && displayedInstitutes.length > 0 && (
                   <Button
                     type="button"
                     variant="outline"
@@ -1895,28 +1955,39 @@ export function FindHelpExplorer({
               <p className="max-w-(--measure-lead) text-body font-medium leading-snug text-foreground">
                 {addressNotFoundFor !== null && addressNotFoundFor === search ? copy.addressNotFound : copy.noResults}
               </p>
-              {filtered ? (
-                <Button
-                  type="button"
-                  variant="action"
-                  size="md"
-                  onClick={clearFilters}
-                  className="mt-4"
-                >
-                  {copy.clearFilters}
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                {filtered ? (
+                  <Button
+                    type="button"
+                    variant="action"
+                    size="md"
+                    onClick={clearFilters}
+                  >
+                    {copy.clearFilters}
+                  </Button>
+                ) : area.kind === "point" ? (
+                  // Nothing near this point and nothing to clear: widen to the whole country.
+                  <Button
+                    type="button"
+                    variant="action"
+                    size="md"
+                    onClick={() => chooseCountry(activeCountry)}
+                  >
+                    {copy.wholeCountryOption(copy.countries[activeCountry])}
+                  </Button>
+                ) : null}
+                {isOnlineDoctorAvailable(lang) ? (
+                  <Button href={withLangPrefix("/medic-online", lang)} variant="outline" size="md">
+                    {FIND_HELP_WAYFINDING[lang].medicOnline}
+                  </Button>
+                ) : null}
+                <Button href={withLangPrefix("/get-help", lang)} variant="outline" size="md">
+                  {FIND_HELP_WAYFINDING[lang].getHelp}
                 </Button>
-              ) : area.kind === "point" ? (
-                // Nothing near this point and nothing to clear: widen to the whole country.
-                <Button
-                  type="button"
-                  variant="action"
-                  size="md"
-                  onClick={() => chooseCountry(activeCountry)}
-                  className="mt-4"
-                >
-                  {copy.wholeCountryOption(copy.countries[activeCountry])}
+                <Button href={withLangPrefix("/mediatori#solicita", lang)} variant="outline" size="md">
+                  {FIND_HELP_WAYFINDING[lang].mediator}
                 </Button>
-              ) : null}
+              </div>
             </div>
           ) : (
             <div

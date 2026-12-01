@@ -118,7 +118,10 @@
 .crm-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 /* Disabled is neutral, never a washed-out brand colour. */
 .crm-button:disabled, .crm-button:disabled:hover { background: var(--panel-subtle); border-color: var(--panel-line); color: var(--panel-muted); cursor: default; }
-.crm-input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--panel-control-border); border-radius: 8px; background: var(--panel-surface); padding: 9px 11px; font-size: 14px; font-weight: 400; color: var(--panel-ink); }
+.crm-input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--panel-control-border); border-radius: 8px; background: var(--panel-surface); padding: 9px 11px; font-size: 16px; font-weight: 400; color: var(--panel-ink); }
+@media (min-width: 640px) {
+  .crm-input { font-size: 14px; }
+}
 .crm-input::placeholder { color: var(--panel-muted); opacity: 1; }
 .crm-input.crm-input-auto { display: inline-block; width: auto; }
 .crm-label { display: block; font-size: 13px; font-weight: 500; color: var(--panel-ink); }
@@ -235,7 +238,7 @@
 }
 
 /*
- * Panel motion: quiet and fast. Scrims fade, dialogs rise 8px and settle (no overshoot),
+ * Panel motion: calm and fast. Scrims fade, dialogs rise 8px and settle (no overshoot),
  * mobile bottom sheets slide up from the edge. Transform/opacity only, shared tokens.
  */
 @keyframes panel-scrim-in {

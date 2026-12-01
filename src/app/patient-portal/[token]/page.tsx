@@ -9,7 +9,7 @@ import { createPageMetadata } from "@/lib/i18n/page-metadata";
 
 export const generateMetadata = createPageMetadata(
   "patient-portal",
-  "Patient Portal - RediHealth",
+  "Patient portal - RediHealth",
   "",
   { robots: { index: false, follow: false } },
 );

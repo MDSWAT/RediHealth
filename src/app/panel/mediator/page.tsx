@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { countAttentionRequests } from "@/lib/data/requests";
+import { isCountryConfigured } from "@/lib/database";
 import { getUserWorkerContext } from "@/lib/worker-auth";
 import { withRequestLangPrefix } from "@/lib/i18n/server-routing";
 import { createPageMetadata } from "@/lib/i18n/page-metadata";
@@ -18,15 +20,21 @@ export default async function MediatorFieldDashboardPage() {
   const userEmail = session.user.email || "staff account";
   const workerContext = await getUserWorkerContext(userEmail);
 
-  if (!workerContext.workerId) {
+  if (!workerContext.workerId && !workerContext.lookupFailed) {
     redirect(await withRequestLangPrefix("/sign-in"));
   }
+
+  const pendingRequestsCount =
+    isCountryConfigured(workerContext.country) && !workerContext.lookupFailed
+      ? await countAttentionRequests(workerContext.country).catch(() => 0)
+      : 0;
 
   return (
     <AdminShell
       userEmail={userEmail}
       userRole={workerContext.role}
       isAdmin={workerContext.isAdmin}
+      pendingCount={pendingRequestsCount}
     >
       {/* Real worker name only; no invented community or county. */}
       <MobileFieldMediatorDashboard mediatorName={workerContext.workerName || session.user.name || userEmail} />

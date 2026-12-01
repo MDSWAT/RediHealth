@@ -162,7 +162,7 @@ export function WorkersFilterBar({
             onChange={(e) => onChangeSearchQuery(e.target.value)}
             aria-label={t.search}
             placeholder={t.search}
-            className="min-h-11 w-full min-w-0 bg-transparent text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none"
+            className="min-h-11 w-full min-w-0 bg-transparent text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none sm:text-sm"
           />
         </label>
 
@@ -209,7 +209,7 @@ export function WorkersFilterBar({
                 className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3 text-sm font-medium text-[var(--panel-ink)] transition-colors hover:bg-[var(--panel-selection)] disabled:cursor-default disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)] sm:h-11 sm:w-11 sm:min-w-11 sm:px-0"
               >
                 <RefreshIcon
-                  className={`h-4 w-4 shrink-0 ${isRefreshing ? "animate-spin" : ""}`}
+                  className={`h-4 w-4 shrink-0 ${isRefreshing ? "animate-spin motion-reduce:animate-none" : ""}`}
                   aria-hidden="true"
                 />
                 <span className="sm:hidden">{isRefreshing ? t.refreshing : t.refresh}</span>

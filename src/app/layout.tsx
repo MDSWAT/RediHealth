@@ -122,7 +122,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="icon" href="/favicon-16x16.png?v=3" type="image/png" sizes="16x16" />
         <link rel="shortcut icon" href="/favicon.ico?v=3" type="image/x-icon" />
         <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png?v=3" sizes="180x180" type="image/png" />
-        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#cc3746" />
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#c62f3c" />
       </head>
       <body
         suppressHydrationWarning
@@ -130,7 +130,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       >
         <a
           href="#main-content"
-          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[100] focus-visible:rounded-lg focus-visible:bg-foreground focus-visible:px-4 focus-visible:py-2 focus-visible:text-body focus-visible:font-semibold focus-visible:text-white"
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[100] focus-visible:inline-flex focus-visible:min-h-11 focus-visible:items-center focus-visible:rounded-lg focus-visible:bg-foreground focus-visible:px-4 focus-visible:py-2 focus-visible:text-body focus-visible:font-semibold focus-visible:text-white"
         >
           {siteMetadata[lang].skipLink}
         </a>

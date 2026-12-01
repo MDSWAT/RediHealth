@@ -215,7 +215,7 @@ export const LITERACY_OVERRIDES: Partial<
       systemLabel: "Liver and gallbladder",
       summary: "Your liver and gallbladder tucked under the ribs on the right side of your upper belly.",
       functionDescription: "Filters blood, stores energy and makes bile to digest fatty foods.",
-      clinicalNotes: "Pain under the right ribs after a rich meal—sometimes felt in your right shoulder—often points to the gallbladder. See a doctor urgently if you develop fever or yellowing eyes.",
+      clinicalNotes: "Pain under the right ribs after a rich meal, sometimes felt in your right shoulder, often points to the gallbladder. See a doctor urgently if you develop fever or yellowing eyes.",
       commonConditions: ["Gallbladder stones or colic", "Fatty liver", "Discomfort after rich meals"],
       recommendedSpecialty: "Family medicine or digestive clinic",
     },

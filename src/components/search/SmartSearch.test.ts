@@ -804,10 +804,18 @@ describe("CLAUDE.md and MobileMenu source invariants", () => {
     expect(feedbackWidgetSource).toContain("window.localStorage.setItem(EDGE_DISMISSED_KEY");
     expect(feedbackWidgetSource).not.toContain("EDGE_DISMISSED_SESSION_KEY");
     expect(feedbackWidgetSource).toMatch(/feedback-edge-trigger [^"]*max-sm:hidden/);
-    // "Later" is never minutes, and the invite waits for the open menu and other floating prompts.
+    // Never auto-hijacks the viewport on a timer; floating overlays stay hidden whenever mobile menu or dialogs open.
     expect(feedbackWidgetSource).not.toContain("3 * 60 * 1000");
-    expect(feedbackWidgetSource).toContain("#mobile-menu:not([inert])");
-    expect(feedbackWidgetSource).toContain("[data-floating-prompt]");
+    expect(feedbackWidgetSource).not.toContain("HEARTBEAT_INTERVAL_MS");
+    expect(feedbackWidgetSource).not.toContain("evaluateSmartFeedbackPrompt");
+    expect(feedbackWidgetSource).toContain("OPEN_FEEDBACK_EVENT");
     expect(feedbackWidgetSource).not.toContain("rounded-full");
+
+    const globalsCssSource = readFileSync(
+      path.resolve(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+    expect(globalsCssSource).toContain("body:has(#mobile-menu:not([inert])) [data-cookie-banner]");
+    expect(globalsCssSource).toContain("body:has(#mobile-menu:not([inert])) [data-floating-prompt]");
   });
 });

@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { CloseIcon, DownloadIcon, RefreshIcon, TrashIcon } from "@/components/ui/icons";
 import { feedbackAnalyticsCopy } from "@/lib/i18n/feedback-analytics-translations";
 import { feedbackAdminCopy, feedbackWidgetCopy } from "@/lib/i18n/feedback-translations";
+import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { languages } from "@/lib/i18n/languages";
 import { langToLocale } from "@/lib/i18n/panel-translations";
@@ -32,6 +33,7 @@ type FeedbackDashboardProps = {
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
   databaseAvailable: boolean;
+  pendingRequestsCount?: number;
 };
 
 const SUPPORTED_FILTER_LANGS = ["ro", "en", "sq", "it", "hr", "rom", "ru"] as const;
@@ -43,7 +45,7 @@ const PRIMARY_BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--color-sapphire)] bg-[var(--color-sapphire)] px-4 text-sm font-semibold text-white transition-colors duration-(--dur-fast) hover:bg-[#28476f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] dark:focus-visible:outline-[#bad7fa] disabled:cursor-not-allowed disabled:border-[var(--color-border-control)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)] dark:disabled:border-[#62768c]";
 
 const CONTROL_INPUT_CLASS =
-  "min-h-11 rounded-lg border border-[var(--color-border-control)] bg-[var(--panel-surface)] px-3 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:border-[var(--color-sapphire)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-sapphire)] dark:border-[#62768c] dark:focus-visible:border-[#bad7fa] dark:focus-visible:outline-[#bad7fa]";
+  "min-h-11 rounded-lg border border-[var(--color-border-control)] bg-[var(--panel-surface)] px-3 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:border-[var(--color-sapphire)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-sapphire)] sm:text-sm dark:border-[#62768c] dark:focus-visible:border-[#bad7fa] dark:focus-visible:outline-[#bad7fa]";
 
 function ratingToneClass(score: number): string {
   if (score >= 4.0) return "text-wellness dark:text-wellness-border";
@@ -62,11 +64,13 @@ export function FeedbackDashboard({
   isAdmin,
   isSuperAdmin,
   databaseAvailable,
+  pendingRequestsCount = 0,
 }: FeedbackDashboardProps) {
   const { lang } = useLanguage();
   const { request: panelFetch } = usePanelRuntime();
   const locale = langToLocale[lang];
   const t = feedbackAdminCopy[lang] ?? feedbackAdminCopy.ro;
+  const crm = crmTranslations[lang];
   const widgetCopy = feedbackWidgetCopy[lang] ?? feedbackWidgetCopy.ro;
   const analyticsCopy = feedbackAnalyticsCopy[lang] ?? feedbackAnalyticsCopy.ro;
 
@@ -78,6 +82,7 @@ export function FeedbackDashboard({
   const [activeTrendKey, setActiveTrendKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const responsesSectionRef = useRef<HTMLElement | null>(null);
 
@@ -162,15 +167,23 @@ export function FeedbackDashboard({
 
   async function handleRefresh() {
     setLoading(true);
+    setErrorMessage(null);
     try {
       const response = await panelFetch("/api/admin/feedback?limit=250");
-      if (!response.ok) return;
-      const data = (await response.json()) as { items?: PlatformFeedbackItem[] };
+      const data = (await response.json().catch(() => ({}))) as {
+        items?: PlatformFeedbackItem[];
+        error?: string;
+      };
+      if (!response.ok) {
+        setErrorMessage(data.error || crm.loadError);
+        return;
+      }
       if (Array.isArray(data.items)) {
         setItems(data.items);
       }
     } catch (error) {
       console.error("Failed to refresh platform feedback", error);
+      setErrorMessage(crm.loadError);
     } finally {
       setLoading(false);
     }
@@ -179,15 +192,20 @@ export function FeedbackDashboard({
   async function handleDelete(id: string) {
     if (!window.confirm(t.deleteConfirm)) return;
     setDeletingId(id);
+    setErrorMessage(null);
     try {
       const response = await panelFetch(`/api/admin/feedback?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
-      if (response.ok) {
-        setItems((prev) => prev.filter((entry) => entry.id !== id));
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setErrorMessage(data.error || crm.error);
+        return;
       }
+      setItems((prev) => prev.filter((entry) => entry.id !== id));
     } catch (error) {
       console.error("Failed to delete feedback item", error);
+      setErrorMessage(crm.error);
     } finally {
       setDeletingId(null);
     }
@@ -257,7 +275,12 @@ export function FeedbackDashboard({
   }
 
   return (
-    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin={isAdmin || isSuperAdmin}>
+    <AdminShell
+      userEmail={userEmail}
+      userRole={userRole}
+      isAdmin={isAdmin || isSuperAdmin}
+      pendingCount={pendingRequestsCount}
+    >
       <main id="main-content" className="min-h-dvh min-w-0 bg-[var(--panel-surface)] text-[var(--panel-ink)] py-6 sm:py-8">
         <Container className="min-w-0">
           {/* Header */}
@@ -296,6 +319,22 @@ export function FeedbackDashboard({
               </button>
             </div>
           </header>
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-[#b91c1c] dark:text-[#ffb4b4]"
+            >
+              <span>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold underline underline-offset-2 hover:no-underline"
+              >
+                {crm.close}
+              </button>
+            </div>
+          ) : null}
 
           {!databaseAvailable ? (
             <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[var(--panel-muted)]">{t.noDatabase}</p>

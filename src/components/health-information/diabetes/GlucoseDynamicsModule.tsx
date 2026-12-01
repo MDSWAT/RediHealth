@@ -2,7 +2,6 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
-import { AlertCircleIcon } from "@/components/ui/icons";
 import { DURATION, EASE_OUT } from "@/lib/motion/tokens";
 import { LanguageContext } from "@/lib/i18n/language-context";
 import { ROW_CLASS, ROW_LIST_CLASS, radioDotClass } from "./choice-styles";
@@ -1513,10 +1512,9 @@ export function GlucoseDynamicsModule({ lang: propLang }: GlucoseDynamicsModuleP
             {/* 15/15 rule for hypoglycaemia, 112 for severe hyperglycaemia */}
             {interpretation.emergencyRule && (
               <div className="space-y-1.5 border-t border-border pt-4">
-                <div className="flex items-center gap-2 text-body font-semibold text-primary">
-                  <AlertCircleIcon className="h-4 w-4 shrink-0" />
+                <p className="text-body font-semibold text-primary">
                   {ui.emergencyActionHeading}
-                </div>
+                </p>
                 <p className="text-body text-foreground">{interpretation.emergencyRule}</p>
               </div>
             )}

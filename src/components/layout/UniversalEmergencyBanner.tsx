@@ -129,7 +129,7 @@ export function UniversalEmergencyBanner({
               dark ? "border-white/10 text-paper/75" : "border-border text-muted-foreground"
             }`}
           >
-            <Container size={size} className="flex min-h-11 items-center gap-4 text-body leading-snug max-md:h-11 max-md:gap-2 max-md:px-2.5 md:py-1">
+            <Container size={size} className="flex min-h-11 items-center gap-4 text-body leading-snug max-md:min-h-11 max-md:gap-2 max-md:px-2 md:py-1">
               <div className="flex min-w-0 items-center gap-2 max-md:gap-1.5">
                 {/* From md the full sentence stands beside the call button. */}
                 <p className="hidden min-w-0 leading-snug md:block">{e.bannerText}</p>
@@ -137,9 +137,10 @@ export function UniversalEmergencyBanner({
                     of the same button, so the whole left of the strip opens the call, not two words. */}
                 <button
                   type="button"
+                  data-emergency-call=""
                   onClick={() => setDialerOpen(true)}
-                  className={`${dark ? "press-on-dark" : "press-row"} group -ml-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-body transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-2 focus-visible:outline-offset-1 motion-reduce:transition-none md:ml-0 md:gap-2 md:px-3 ${
-                    dark ? "focus-visible:outline-paper" : "focus-visible:outline-ring"
+                  className={`${dark ? "press-on-dark" : "press-row"} group inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-body transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none md:gap-2 md:px-3 ${
+                    dark ? "focus-visible:ring-paper" : "focus-visible:ring-ring"
                   }`}
                 >
                   <PhoneIcon className={`h-4 w-4 shrink-0 ${dark ? "text-paper/70" : "text-primary"}`} aria-hidden="true" />
@@ -160,10 +161,10 @@ export function UniversalEmergencyBanner({
                 type="button"
                 onClick={handleDismiss}
                 aria-label={e.dismissBannerAria}
-                className={`${dark ? "press-on-dark" : "press-row"} -mr-2 ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-2 focus-visible:outline-offset-1 motion-reduce:transition-none ${
+                className={`${dark ? "press-on-dark" : "press-row"} ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none ${
                   dark
-                    ? "text-paper/60 hover:bg-white/10 hover:text-paper focus-visible:outline-paper"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring"
+                    ? "text-paper/60 hover:bg-white/10 hover:text-paper focus-visible:ring-paper"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring"
                 }`}
               >
                 <CloseIcon className="h-4 w-4" />

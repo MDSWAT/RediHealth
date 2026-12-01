@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { CreateWorkerPayload, WorkerItem, WorkerStatus } from "@/lib/types/worker";
@@ -25,6 +25,12 @@ export function CreateWorkerModal({
 }: CreateWorkerModalProps) {
   const { lang } = useLanguage();
   const baseId = useId();
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
   const t = {
     ru: {
       healthcareWorker: "Медицинский работник",
@@ -342,7 +348,7 @@ export function CreateWorkerModal({
         body: JSON.stringify(payload),
       });
 
-      const data = (await response.json()) as {
+      const data = (await response.json().catch(() => ({}))) as {
         error?: string;
         id?: number;
         success?: boolean;
@@ -375,7 +381,7 @@ export function CreateWorkerModal({
 
       onSuccess(savedWorker);
 
-      setTimeout(() => {
+      closeTimerRef.current = setTimeout(() => {
         onClose();
       }, 900);
     } catch {
@@ -386,7 +392,7 @@ export function CreateWorkerModal({
   }
 
   const fieldClass =
-    "min-h-11 w-full rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] dark:focus-visible:outline-[#bad7fa]";
+    "min-h-11 w-full rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-3.5 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] sm:text-sm dark:focus-visible:outline-[#bad7fa]";
   const labelClass = "mb-1.5 block text-sm font-medium text-[var(--panel-ink)]";
 
   return (

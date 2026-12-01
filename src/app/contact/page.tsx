@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageListenAction } from "@/components/ui/PageListenAction";
-import { ExternalLinkIcon, MailIcon, PhoneIcon } from "@/components/ui/icons";
+import { ExternalLinkIcon, MailIcon } from "@/components/ui/icons";
 import { LEGAL_LINK_CLASS } from "@/components/legal/LegalDocumentPrimitives";
 import { getRequestLang } from "@/lib/i18n/server-routing";
 import { getLegalCopy } from "@/lib/i18n/legal-translations";
@@ -87,10 +87,7 @@ export default async function ContactPage() {
           {/* Emergency notice (112) */}
           <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
             <h2 className="text-title text-foreground">{copy.emergencies}</h2>
-            <p className="mt-2 flex items-start gap-2.5 text-foreground">
-              <PhoneIcon className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>{copy.emergencyBody}</span>
-            </p>
+            <p className="mt-2 text-foreground">{copy.emergencyBody}</p>
             <p className="mt-3 text-body text-muted-foreground">
               {copy.helpBefore}{" "}
               <Link href={withLangPrefix("/get-help", lang)} className={LEGAL_LINK_CLASS}>

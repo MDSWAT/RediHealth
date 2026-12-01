@@ -1,103 +1,135 @@
 import type { ComponentType, SVGProps } from "react";
 import type { Lang } from "@/lib/i18n/translations";
 import {
+  AiAssistantIcon,
   BellIcon,
   BookIcon,
   ClipboardCheckIcon,
+  HandHelpingIcon,
+  MessageDotsIcon,
   PinIcon,
   PrescriptionIcon,
   UsersIcon,
+  VideoIcon,
 } from "@/components/ui/icons";
 
 export type NavIcon = ComponentType<SVGProps<SVGSVGElement>>;
 
 /**
- * The one glyph for each top-level destination, keyed by its unprefixed path.
- * The header and the mobile drawer share this map.
+ * The one glyph for each navigation destination, keyed by its unprefixed path.
+ * The header, progressive-disclosure tools menu, and mobile drawer share this map.
  */
 export const NAV_LINK_ICONS = {
-  "/health-information": BookIcon,
   "/health-check": ClipboardCheckIcon,
-  "/prescription-review": PrescriptionIcon,
   "/find-help": PinIcon,
+  "/medic-online": VideoIcon,
+  "/health-information": BookIcon,
+  "/prescription-review": PrescriptionIcon,
+  "/ai-assistant": AiAssistantIcon,
   "/mediatori": UsersIcon,
+  "/health-assistant": HandHelpingIcon,
+  "/get-help": MessageDotsIcon,
   "/stiri": BellIcon,
 } as const satisfies Record<string, NavIcon>;
 
 export type NavLinkHref = keyof typeof NAV_LINK_ICONS;
 
 /**
- * Compact names for the desktop bar between lg (1024px) and 2xl (1536px), where six
- * destinations share a row with the utility capsule. From 2xl up and inside the mobile
- * drawer, every link displays its full descriptive label and subtitle.
+ * Compact, single-line labels for the desktop bar across all 7 languages.
+ * Keeping primary navigation concise prevents wrapping and crowding at 1024px-1440px and at 126% text scale.
  */
 export const NAV_SHORT_LABELS: Record<Lang, Record<NavLinkHref, string>> = {
   ro: {
-    "/health-information": "Învață",
     "/health-check": "Simptome",
-    "/prescription-review": "Medicamente",
     "/find-help": "Farmacii",
+    "/medic-online": "Medic online",
+    "/health-information": "Învață",
+    "/prescription-review": "Medicamente",
+    "/ai-assistant": "Asistent IA",
     "/mediatori": "Mediatori",
+    "/health-assistant": "Doctor și acte",
+    "/get-help": "Cere ajutor",
     "/stiri": "Știri",
   },
   en: {
-    "/health-information": "Learn",
     "/health-check": "Symptoms",
+    "/find-help": "Find care",
+    "/medic-online": "Live doctor",
+    "/health-information": "Learn",
     "/prescription-review": "Medicines",
-    "/find-help": "Pharmacies",
+    "/ai-assistant": "AI assistant",
     "/mediatori": "Mediators",
+    "/health-assistant": "Doctor and documents",
+    "/get-help": "Ask a person",
     "/stiri": "News",
   },
   sq: {
-    "/health-information": "Mëso",
     "/health-check": "Simptomat",
+    "/find-help": "Gjej kujdes",
+    "/medic-online": "Mjek online",
+    "/health-information": "Mëso",
     "/prescription-review": "Ilaçet",
-    "/find-help": "Farmaci",
+    "/ai-assistant": "Asistenti IA",
     "/mediatori": "Mediatorë",
+    "/health-assistant": "Mjeku dhe dokumentet",
+    "/get-help": "Kërko ndihmë",
     "/stiri": "Lajme",
   },
   it: {
-    "/health-information": "Impara",
     "/health-check": "Sintomi",
+    "/find-help": "Trova cure",
+    "/medic-online": "Medico online",
+    "/health-information": "Impara",
     "/prescription-review": "Farmaci",
-    "/find-help": "Farmacie",
+    "/ai-assistant": "Assistente IA",
     "/mediatori": "Mediatori",
+    "/health-assistant": "Medico e documenti",
+    "/get-help": "Chiedi aiuto",
     "/stiri": "Notizie",
   },
   hr: {
-    "/health-information": "Uči",
     "/health-check": "Simptomi",
+    "/find-help": "Pronađi skrb",
+    "/medic-online": "Liječnik online",
+    "/health-information": "Uči",
     "/prescription-review": "Lijekovi",
-    "/find-help": "Ljekarne",
+    "/ai-assistant": "AI asistent",
     "/mediatori": "Medijatori",
+    "/health-assistant": "Liječnik i dokumenti",
+    "/get-help": "Zatraži pomoć",
     "/stiri": "Vijesti",
   },
   rom: {
-    "/health-information": "Sikljov",
     "/health-check": "Simptome",
+    "/find-help": "Arakh zhutimos",
+    "/medic-online": "Doktoro online",
+    "/health-information": "Sikljov",
     "/prescription-review": "Draba",
-    "/find-help": "Farmaciye",
+    "/ai-assistant": "AI azhutitori",
     "/mediatori": "Mediatorya",
+    "/health-assistant": "Doktori thaj lila",
+    "/get-help": "Mang zhutimos",
     "/stiri": "Nevimata",
   },
   ru: {
-    "/health-information": "Обучение",
     "/health-check": "Симптомы",
+    "/find-help": "Найти помощь",
+    "/medic-online": "Врач онлайн",
+    "/health-information": "Обучение",
     "/prescription-review": "Лекарства",
-    "/find-help": "Аптеки",
+    "/ai-assistant": "ИИ-помощник",
     "/mediatori": "Медиаторы",
+    "/health-assistant": "Врач и документы",
+    "/get-help": "Попросить помощь",
     "/stiri": "Новости",
   },
 };
 
 /**
- * On wide screens (2xl and up) all six destinations display their full descriptive label.
+ * Wide-screen labels remain concise so the 4 primary links and "More tools" menu never crowd the utility capsule.
  */
 export const NAV_FULL_NAME_ON_WIDE: readonly NavLinkHref[] = [
-  "/health-information",
   "/health-check",
-  "/prescription-review",
   "/find-help",
-  "/mediatori",
-  "/stiri",
+  "/medic-online",
 ];

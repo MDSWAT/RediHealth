@@ -39,9 +39,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   en: {
     doctor: {
       title: "Talk to a doctor from home",
-      lead: "A free call with a licensed doctor, every day from 08:00 to 20:00. No card, app or account needed.",
-      onDuty: "The on-call doctor is available now.",
-      offDuty: "The waiting room opens at 08:00. You can book a call now.",
+      lead: "A free call with a licensed doctor, available 24/7. No card, app or account needed.",
+      onDuty: "The on-call doctor is available 24/7.",
+      offDuty: "The on-call doctor is available 24/7.",
       steps: [
         { title: "Choose when to talk", text: "Talk to the on-call doctor now or book a time that suits you." },
         { title: "Get a link by SMS", text: "Tap the link and the call opens in your browser." },
@@ -78,9 +78,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   ro: {
     doctor: {
       title: "Vorbește cu un medic de acasă",
-      lead: "Un apel gratuit cu un medic cu drept de practică, zilnic între 08:00 și 20:00. Fără card, aplicație sau cont.",
-      onDuty: "Medicul de gardă e disponibil acum.",
-      offDuty: "Sala de așteptare se deschide la 08:00. Poți programa un apel acum.",
+      lead: "Un apel gratuit cu un medic cu drept de practică, disponibil 24/7. Fără card, aplicație sau cont.",
+      onDuty: "Medicul de gardă este disponibil 24/7.",
+      offDuty: "Medicul de gardă este disponibil 24/7.",
       steps: [
         { title: "Alegi când vorbești", text: "Intri acum la medicul de gardă sau îți alegi o oră potrivită." },
         { title: "Primești un link prin SMS", text: "Apeși pe link și apelul se deschide în browser." },
@@ -117,9 +117,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   sq: {
     doctor: {
       title: "Fol me një mjek nga shtëpia",
-      lead: "Një thirrje falas me një mjek me licencë, çdo ditë nga 08:00 deri në 20:00. Pa kartë, aplikacion apo llogari.",
-      onDuty: "Mjeku kujdestar është në dispozicion tani.",
-      offDuty: "Dhoma e pritjes hapet në 08:00. Mund të rezervosh një thirrje tani.",
+      lead: "Një thirrje falas me një mjek me licencë, në dispozicion 24/7. Pa kartë, aplikacion apo llogari.",
+      onDuty: "Mjeku kujdestar është në dispozicion 24/7.",
+      offDuty: "Mjeku kujdestar është në dispozicion 24/7.",
       steps: [
         { title: "Zgjidh kur flet", text: "Fol tani me mjekun kujdestar ose zgjidh një orar që të përshtatet." },
         { title: "Merr një lidhje me SMS", text: "Shtyp lidhjen dhe thirrja hapet në shfletues." },
@@ -156,9 +156,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   it: {
     doctor: {
       title: "Parla con un medico da casa",
-      lead: "Una chiamata gratuita con un medico abilitato, ogni giorno dalle 08:00 alle 20:00. Senza tessera, app o account.",
-      onDuty: "Il medico di guardia è disponibile ora.",
-      offDuty: "La sala d'attesa apre alle 08:00. Puoi già prenotare una chiamata.",
+      lead: "Una chiamata gratuita con un medico abilitato, disponibile 24/7. Senza tessera, app o account.",
+      onDuty: "Il medico di guardia è disponibile 24/7.",
+      offDuty: "Il medico di guardia è disponibile 24/7.",
       steps: [
         { title: "Scegli quando parlare", text: "Parla subito con il medico di guardia o prenota un orario che ti va bene." },
         { title: "Ricevi un link via SMS", text: "Tocca il link e la chiamata si apre nel browser." },
@@ -195,9 +195,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   hr: {
     doctor: {
       title: "Razgovaraj s liječnikom od kuće",
-      lead: "Besplatan poziv s licenciranim liječnikom, svaki dan od 08:00 do 20:00. Bez iskaznice, aplikacije ili računa.",
-      onDuty: "Dežurni liječnik je dostupan sada.",
-      offDuty: "Čekaonica se otvara u 08:00. Poziv možeš rezervirati već sada.",
+      lead: "Besplatan poziv s licenciranim liječnikom, dostupan 24/7. Bez iskaznice, aplikacije ili računa.",
+      onDuty: "Dežurni liječnik je dostupan 24/7.",
+      offDuty: "Dežurni liječnik je dostupan 24/7.",
       steps: [
         { title: "Odaberi kada želiš razgovarati", text: "Javi se odmah dežurnom liječniku ili rezerviraj termin koji ti odgovara." },
         { title: "Primi poveznicu SMS porukom", text: "Dodirni poveznicu i poziv se otvara u tvojem pregledniku." },
@@ -234,9 +234,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   rom: {
     doctor: {
       title: "De svato ekhe doktoresa katar khere",
-      lead: "Jekh bi lovesko svato ekhe doktoresa licenciyasa, sako dives katar 08:00 zhi ko 20:00. Bi kartako, aplikaciyako vay kontosko.",
-      onDuty: "O doktori kay si pe buchi si kathe akana.",
-      offDuty: "E azhukeripnaski soba putrel pes ko 08:00. Shaj alosares vrama akana.",
+      lead: "Jekh bi lovesko svato ekhe doktoresa licenciyasa, 24/7 sako dives. Bi kartako, aplikaciyako vay kontosko.",
+      onDuty: "O doktori kay si pe buchi si kathe 24/7.",
+      offDuty: "O doktori kay si pe buchi si kathe 24/7.",
       steps: [
         { title: "Alosar kana kames te des svato", text: "De svato akana e doktoresa kay si pe buchi vay alosar vrama kay avel tuke mishto." },
         { title: "Le ekh linko katar SMS", text: "Azba o linko thaj o svato putrel pes and-o brauzero." },
@@ -273,9 +273,9 @@ export const homeSectionsCopy: Record<Lang, HomeSectionsCopy> = {
   ru: {
     doctor: {
       title: "Поговорите с врачом из дома",
-      lead: "Бесплатный звонок лицензированному врачу, каждый день с 08:00 до 20:00. Без полиса, приложения и аккаунта.",
-      onDuty: "Дежурный врач доступен сейчас.",
-      offDuty: "Зал ожидания открывается в 08:00. Записаться на звонок можно уже сейчас.",
+      lead: "Бесплатный звонок лицензированному врачу, круглосуточно 24/7. Без полиса, приложения и аккаунта.",
+      onDuty: "Дежурный врач доступен 24/7.",
+      offDuty: "Дежурный врач доступен 24/7.",
       steps: [
         { title: "Выберите время звонка", text: "Поговорите с дежурным врачом сейчас или запишитесь на удобное время." },
         { title: "Получите ссылку по SMS", text: "Нажмите на ссылку, и звонок откроется в браузере." },

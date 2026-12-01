@@ -10,6 +10,7 @@ import { getFollowupState } from "@/lib/patient-helpers";
 import { withLangPrefix } from "@/lib/i18n/routing";
 import { patientsTableTranslations } from "@/lib/i18n/panel-component-translations";
 import { CreatePatientModal } from "./CreatePatientModal";
+import { PanelActionMenu } from "./PanelActionMenu";
 import { PatientsFilterBar } from "./PatientsFilterBar";
 import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { localDateKey } from "@/lib/panel-dates";
@@ -118,7 +119,7 @@ export function PatientsTable({
         method: "DELETE",
       });
 
-      const data = (await response.json()) as { error?: string; success?: boolean };
+      const data = (await response.json().catch(() => ({}))) as { error?: string; success?: boolean };
 
       if (!response.ok) {
         setErrorMessage(data.error || t.errDelete);
@@ -144,7 +145,7 @@ export function PatientsTable({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: patient.id, status: "archived" }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
         setErrorMessage(data.error || t.errUpdateStatus);
         return;
@@ -312,46 +313,35 @@ export function PatientsTable({
                 >
                   {crm.openPatient}
                 </Link>
-                <details className="crm-menu">
-                  <summary className="crm-button whitespace-nowrap border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] text-[var(--panel-ink)] hover:bg-[var(--panel-selection)]">
-                    {crm.more}
-                  </summary>
-                  <div>
+                <PanelActionMenu
+                  label={crm.more}
+                  summaryClassName="crm-button whitespace-nowrap border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] text-[var(--panel-ink)] hover:bg-[var(--panel-selection)]"
+                >
+                  <button
+                    type="button"
+                    className="min-h-11 whitespace-nowrap"
+                    onClick={() => setEditingPatient(patient)}
+                  >
+                    {crm.edit}
+                  </button>
+                  {patient.status !== "archived" ? (
                     <button
                       type="button"
                       className="min-h-11 whitespace-nowrap"
-                      onClick={(event) => {
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                        setEditingPatient(patient);
-                      }}
+                      disabled={closingPatientId === patient.id}
+                      onClick={() => void handleClosePatient(patient)}
                     >
-                      {crm.edit}
+                      {closingPatientId === patient.id ? t.closingPatient : t.closePatient}
                     </button>
-                    {patient.status !== "archived" ? (
-                      <button
-                        type="button"
-                        className="min-h-11 whitespace-nowrap"
-                        disabled={closingPatientId === patient.id}
-                        onClick={(event) => {
-                          event.currentTarget.closest("details")?.removeAttribute("open");
-                          void handleClosePatient(patient);
-                        }}
-                      >
-                        {closingPatientId === patient.id ? t.closingPatient : t.closePatient}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="min-h-11 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]"
-                      onClick={(event) => {
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                        setConfirmingDeleteId(patient.id);
-                      }}
-                    >
-                      {crm.delete}
-                    </button>
-                  </div>
-                </details>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="min-h-11 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]"
+                    onClick={() => setConfirmingDeleteId(patient.id)}
+                  >
+                    {crm.delete}
+                  </button>
+                </PanelActionMenu>
               </div>
               {confirmingDeleteId === patient.id ? (
                 <div className="flex basis-full flex-wrap items-center justify-between gap-3 border-t border-[var(--panel-line)] pt-3">

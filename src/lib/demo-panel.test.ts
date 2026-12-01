@@ -90,6 +90,42 @@ describe("offline panel demo", () => {
     expect(store.data.patients[1].followups?.find((f) => f.id === "new-followup")?.meeting_id).toBeUndefined();
   });
 
+  it("publishes simulated care recommendations for demo meetings without live requests", async () => {
+    const { store } = setup();
+    store.commit({ ...store.data, role: "doctor" });
+    const missing = await store.request(
+      "/api/meetings/999/publish-recommendation",
+      body("POST", { primaryDiagnosis: "Hypertension", actionSteps: ["Check blood pressure daily"] }),
+    );
+    expect(missing.status).toBe(404);
+
+    const invalid = await store.request(
+      "/api/meetings/1/publish-recommendation",
+      body("POST", { primaryDiagnosis: "", actionSteps: [] }),
+    );
+    expect(invalid.status).toBe(400);
+
+    const ok = await store.request(
+      "/api/meetings/1/publish-recommendation",
+      body("POST", {
+        primaryDiagnosis: "Routine follow-up",
+        actionSteps: ["Rest and hydrate", "Return in two weeks"],
+        warningSigns: ["Fever over 38.5 C"],
+        controlDate: "2026-11-20",
+        additionalNotes: "Demo plan only",
+        sendSms: true,
+      }),
+    );
+    expect(ok.status).toBe(200);
+    const payload = await ok.json();
+    expect(payload.success).toBe(true);
+    expect(payload.smsDispatched).toBe(false);
+    expect(payload.recommendation.primaryDiagnosis).toBe("Routine follow-up");
+    expect(payload.recommendation.actionSteps).toHaveLength(2);
+    expect(payload.recommendation.controlDate).toBe("2026-11-20");
+    expect(store.data.events.some((entry) => entry.includes("/api/meetings/1/publish-recommendation"))).toBe(true);
+  });
+
   it("reports storage errors and does not mutate state when persistence fails", async () => {
     const store = new DemoPanelStore(createDemoData(), () => { throw new Error("Storage full"); });
     const response = await store.request("/api/medical-help-requests", body("PATCH", { id: "1", status: "resolved", priority: "normal" }));

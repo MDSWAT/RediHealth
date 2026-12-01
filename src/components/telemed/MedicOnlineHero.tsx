@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { AI_CHAT_CHROME_COPY } from "@/components/health-assistant/ai-chat-copy";
+import { HealthArticleBackLink } from "@/components/health-information/HealthArticleShell";
 import { ListenButton } from "@/components/ui/ListenButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useReadAloud } from "@/components/health-check/readingTools";
@@ -31,6 +33,7 @@ type HeroFeatureCopy = {
   soundTest: string;
   soundOk: string;
   onDuty: string;
+  onDutySubtitle: string;
   offDutyTitle: string;
   offDuty: string;
   offDutyAction: string;
@@ -40,58 +43,65 @@ export const heroCopy: Record<Lang, HeroFeatureCopy> = {
   ru: {
     soundTest: "Проверить звук",
     soundOk: "Звук работает",
-    onDuty: `Доступно сейчас, каждый день, ${DUTY_HOURS}`,
-    offDutyTitle: "Зал ожидания открывается в 08:00",
-    offDuty: "Открыт каждый день до 20:00.",
+    onDuty: `Доступно сейчас, ${DUTY_HOURS}`,
+    onDutySubtitle: "Войдите в зал ожидания и подключитесь к следующему свободному дежурному врачу.",
+    offDutyTitle: "Дежурный врач доступен круглосуточно",
+    offDuty: "Зал ожидания открыт 24/7, каждый день.",
     offDutyAction: "Что подготовить",
   },
 
   ro: {
     soundTest: "Testează sunetul",
     soundOk: "Sunetul funcționează",
-    onDuty: `Disponibil acum, zilnic, ${DUTY_HOURS}`,
-    offDutyTitle: "Sala de așteptare se deschide la 08:00",
-    offDuty: "Deschisă zilnic până la 20:00.",
+    onDuty: `Disponibil acum, ${DUTY_HOURS}`,
+    onDutySubtitle: "Intră în sala de așteptare și vorbește cu primul medic de gardă disponibil.",
+    offDutyTitle: "Medicul de gardă este disponibil 24/7",
+    offDuty: "Sala de așteptare este deschisă non-stop, în fiecare zi.",
     offDutyAction: "Vezi ce să pregătești",
   },
   en: {
     soundTest: "Test your sound",
     soundOk: "Sound works",
-    onDuty: `Available now, every day, ${DUTY_HOURS}`,
-    offDutyTitle: "The waiting room opens at 08:00",
-    offDuty: "Open every day until 20:00.",
+    onDuty: `Available now, ${DUTY_HOURS}`,
+    onDutySubtitle: "Join the waiting room to speak with the next available on-call doctor.",
+    offDutyTitle: "The on-call doctor is available 24/7",
+    offDuty: "The waiting room is open 24/7, every day.",
     offDutyAction: "See what to get ready",
   },
   sq: {
     soundTest: "Provo zërin",
     soundOk: "Zëri punon",
-    onDuty: `Në dispozicion tani, çdo ditë, ${DUTY_HOURS}`,
-    offDutyTitle: "Dhoma e pritjes hapet në 08:00",
-    offDuty: "Hapur çdo ditë deri në 20:00.",
+    onDuty: `Në dispozicion tani, ${DUTY_HOURS}`,
+    onDutySubtitle: "Hyr në dhomën e pritjes për të folur me mjekun kujdestar të parë të lirë.",
+    offDutyTitle: "Mjeku kujdestar është në dispozicion 24/7",
+    offDuty: "Dhoma e pritjes është e hapur 24/7, çdo ditë.",
     offDutyAction: "Çfarë të përgatitësh",
   },
   it: {
     soundTest: "Prova l'audio",
     soundOk: "L'audio funziona",
-    onDuty: `Disponibile ora, tutti i giorni, ${DUTY_HOURS}`,
-    offDutyTitle: "La sala d'attesa apre alle 08:00",
-    offDuty: "Aperta ogni giorno fino alle 20:00.",
+    onDuty: `Disponibile ora, ${DUTY_HOURS}`,
+    onDutySubtitle: "Entra in sala d'attesa per parlare con il primo medico di guardia disponibile.",
+    offDutyTitle: "Il medico di guardia è disponibile 24/7",
+    offDuty: "La sala d'attesa è aperta 24/7, tutti i giorni.",
     offDutyAction: "Vedi cosa preparare",
   },
   hr: {
     soundTest: "Isprobaj zvuk",
     soundOk: "Zvuk radi",
-    onDuty: `Dostupno sada, svaki dan, ${DUTY_HOURS}`,
-    offDutyTitle: "Čekaonica se otvara u 08:00",
-    offDuty: "Otvorena svaki dan do 20:00.",
+    onDuty: `Dostupno sada, ${DUTY_HOURS}`,
+    onDutySubtitle: "Uđi u čekaonicu i razgovaraj s prvim slobodnim dežurnim liječnikom.",
+    offDutyTitle: "Dežurni liječnik je dostupan 24/7",
+    offDuty: "Čekaonica je otvorena 24/7, svaki dan.",
     offDutyAction: "Pogledaj što pripremiti",
   },
   rom: {
     soundTest: "Zumav o avazi",
     soundOk: "O avazi kerel buchi",
-    onDuty: `Kathe akana, sako dives, ${DUTY_HOURS}`,
-    offDutyTitle: "E azhukeripnaski soba putrel pes ko 08:00",
-    offDuty: "Putardi sako dives zhi ko 20:00.",
+    onDuty: `Kathe akana, ${DUTY_HOURS}`,
+    onDutySubtitle: "Khuves and-i azhukeripnaski soba te vorbis e pervo slobodno doktoresa pe buchi.",
+    offDutyTitle: "O doktori pe buchi si kathe 24/7",
+    offDuty: "E azhukeripnaski soba si putardi 24/7, sako dives.",
     offDutyAction: "Dikh so te getosares",
   },
 };
@@ -106,6 +116,7 @@ export function MedicOnlineHero() {
   const offlineCopy = getOfflineUiCopy(lang);
   const mp = t.medicOnlinePage;
   const c = heroCopy[lang] ?? heroCopy.ro;
+  const backLabel = (AI_CHAT_CHROME_COPY[lang] ?? AI_CHAT_CHROME_COPY.ro).quickNav.backHome;
   const findHelp = findHelpLinks(lang);
   const [soundChecked, setSoundChecked] = useState(false);
   const voice = useReadAloud(lang);
@@ -119,6 +130,13 @@ export function MedicOnlineHero() {
     <section className="border-b border-border bg-background pb-10 sm:pb-14">
       <Container>
         <PageHeader
+          above={
+            <HealthArticleBackLink
+              href={withLangPrefix("/", lang)}
+              label={backLabel}
+              className="mb-0"
+            />
+          }
           title={mp.heroTitle}
           lead={mp.heroSubtitle}
           actions={
@@ -154,17 +172,19 @@ export function MedicOnlineHero() {
         <div className="mt-8 divide-y divide-border rounded-xl border border-border bg-card shadow-(--shadow-card-rest)">
           <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
             <div className="flex flex-col p-6">
-              {isOnDuty && (
-                <p role="status" className="mb-3 text-body font-semibold text-foreground tabular-nums">
-                  {c.onDuty}
-                </p>
-              )}
               <h2 className="text-balance text-section font-semibold text-foreground tabular-nums">
                 {isOnDuty ? mp.cardOnCallTitle : c.offDutyTitle}
               </h2>
-              <p className="mt-2 text-body text-muted-foreground tabular-nums">{isOnDuty ? mp.cardOnCallSubtitle : c.offDuty}</p>
-              <div className="mt-auto flex flex-col items-center gap-2 pt-6 sm:items-start">
-                <div className="flex w-full flex-nowrap items-center">
+              <p className="mt-2 text-body text-muted-foreground tabular-nums">
+                {isOnDuty ? c.onDutySubtitle : c.offDuty}
+              </p>
+              {isOnDuty && (
+                <p role="status" className="mt-2 text-meta font-semibold text-foreground tabular-nums">
+                  {c.onDuty}
+                </p>
+              )}
+              <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
+                <div className="flex w-full flex-nowrap items-center sm:w-auto">
                   <Button
                     href={withLangPrefix("/medic-online/asteptare", lang)}
                     variant={isOnDuty ? "action" : "outline"}

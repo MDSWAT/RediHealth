@@ -79,5 +79,39 @@ describe("role navigation", () => {
     const html = renderShell("Mediator");
     expect(html).toContain('href="/ro/panel/calendar"');
     expect(html).toContain('href="/ro/panel/meet"');
+    expect(html).toContain('href="/ro/panel/mediator"');
+  });
+
+  it("does not duplicate the global skip link and moves offline mode into the sidebar", () => {
+    const html = renderShell("Mediator");
+    expect(html).not.toContain('href="#main-content"');
+    expect(html).toContain('href="/ro/offline"');
+    expect(html).not.toContain("border-b border-(--panel-line) bg-(--panel-surface) px-4 py-1 text-right");
+  });
+
+  it("renders a collapsible administration group for admins and hides blocked super admin routes", () => {
+    const html = renderShell("Super admin", true);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('href="/ro/panel/workers"');
+    expect(html).toContain('href="/ro/panel/institutes"');
+
+    const runtime = {
+      request: fetch,
+      demo: false,
+      offline: true,
+      navigate: () => {},
+      canOpen: (href: string) => href === "/panel" || href === "/panel/patients",
+    };
+    const shellProps = {
+      userEmail: "admin@example.test",
+      userRole: "Super admin",
+      isAdmin: true,
+      children: "Content",
+    };
+    const providerProps = { value: runtime, children: createElement(AdminShell, shellProps) };
+    const restricted = renderToStaticMarkup(createElement(PanelRuntimeProvider, providerProps));
+    expect(restricted).not.toContain('href="/ro/offline/institutes"');
+    expect(restricted).not.toContain('href="/ro/offline/logs"');
+    expect(restricted).not.toContain('href="/ro/offline/settings"');
   });
 });

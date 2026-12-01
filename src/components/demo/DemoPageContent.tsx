@@ -9,6 +9,8 @@ import { PatientProfileView } from "@/components/panel/PatientProfileView";
 import { CalendarDashboard } from "@/components/panel/CalendarDashboard";
 import { MeetDashboard } from "@/components/panel/MeetDashboard";
 import { FollowupMeetingWorkspace } from "@/components/panel/FollowupMeetingWorkspace";
+import { MobileFieldMediatorDashboard } from "@/components/mediator/MobileFieldMediatorDashboard";
+import { CaseTrackingMatrix } from "@/components/mediator/CaseTrackingMatrix";
 import { AdminShell, PersistentPanelShell } from "@/components/panel/AdminShell";
 import { PanelRuntimeProvider } from "@/components/panel/PanelRuntime";
 import PanelLoading from "@/components/panel/PanelLoading";
@@ -100,23 +102,28 @@ export function DemoPageContent({ children }: { children: ReactNode }) {
       if (!Object.keys(seed).length || !response.headers.get("content-type")?.includes("json")) return response;
       return Response.json(localizeDemo(await response.json(), seed), { status: response.status });
     };
-    // The demo mediator has no calendar or meetings screen, so the menu does not offer them (read at call time: the role changes in place).
-    const canOpen = (href: string) => store.data.role === "doctor" || !["/panel/calendar", "/panel/meet"].includes(href);
+    // Limit routes per demo role (read at call time so switching roles takes effect immediately).
+    const canOpen = (href: string) => {
+      if (store.data.role === "doctor") {
+        return !["/panel/mediator", "/panel/mediator/cazuri"].includes(href);
+      }
+      return !["/panel/calendar", "/panel/meet"].includes(href);
+    };
     return { request, demo: true, canOpen, navigate: (href: string, replace = false) => replace ? router.replace(href) : router.push(href) };
   }, [store, router, seed]);
 
   const toolbar = (
-    <div className="border-b border-amber-200/90 bg-amber-50/90 px-4 py-2.5 text-ink-950 dark:border-amber-400/25 dark:bg-[#1e1b13] dark:text-[#f8f3e6]">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="min-w-0 max-w-3xl text-xs leading-snug text-ink-950/85 dark:text-[#e6dcc6] sm:text-[13px]">
-          <strong className="font-semibold text-ink-950 dark:text-[#f8f3e6]">{t.title}.</strong>{" "}
+    <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:px-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <p className="min-w-0 max-w-3xl text-xs leading-snug text-slate-700 dark:text-slate-300 sm:text-[13px]">
+          <strong className="font-semibold text-slate-900 dark:text-slate-100">{t.title}.</strong>{" "}
           {t.notice}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink-950 dark:text-[#f8f3e6] sm:text-[13px]">
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 sm:text-[13px]">
             <span className="whitespace-nowrap">{t.role}</span>
             <select
-              className="min-h-11 whitespace-nowrap rounded-lg border border-[#b59f6e] bg-white px-2.5 text-[13px] font-medium text-ink-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-[#5b4d31] dark:bg-[#141a24] dark:text-[#f4f6f8]"
+              className="min-h-11 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 text-base font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 sm:text-[13px]"
               value={store?.data.role || "mediator"}
               disabled={!store}
               onChange={(event) => changeRole(event.target.value === "doctor" ? "doctor" : "mediator")}
@@ -128,20 +135,20 @@ export function DemoPageContent({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={reset}
-            className="min-h-11 whitespace-nowrap rounded-lg border border-[#b59f6e] bg-white px-3 text-[13px] font-semibold text-ink-950 transition-colors hover:bg-amber-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-[#5b4d31] dark:bg-[#141a24] dark:text-[#f4f6f8] dark:hover:bg-[#1f2937]"
+            className="min-h-11 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800"
           >
             {t.reset}
           </button>
           <Link
             href={withLangPrefix("/", lang)}
-            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-ink-950 underline underline-offset-4 transition-colors hover:text-sapphire focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:text-[#f8f3e6] dark:hover:text-[#bad7fa]"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-slate-900 underline underline-offset-4 transition-colors hover:text-sapphire focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:text-slate-100 dark:hover:text-[#bad7fa]"
           >
             {t.exit}
           </Link>
         </div>
       </div>
       {error && (
-        <p role="alert" className="mx-auto mt-2 max-w-7xl text-[13px] font-semibold text-[#b91c1c] dark:text-[#ffb4b4]">
+        <p role="alert" className="mx-auto mt-1.5 max-w-7xl text-[13px] font-semibold text-[#b91c1c] dark:text-[#ffb4b4]">
           {error}
         </p>
       )}
@@ -166,6 +173,8 @@ export function DemoPageContent({ children }: { children: ReactNode }) {
   if (path === "/") content = <WorkerDashboard {...props} initialInbox={demoInbox(data)} isRomania />;
   else if (path === "/patients") content = <PatientsDashboard {...props} initialPatients={patients} pendingRequestsCount={pendingRequestsCount} isRomania />;
   else if (patientMatch && patients.find((p) => p.id === patientMatch[1])) content = <AdminShell {...props} pendingCount={pendingRequestsCount}><main id="main-content" className="crm-page"><PatientProfileView initialPatient={patients.find((p) => p.id === patientMatch[1])!} isRomania /></main></AdminShell>;
+  else if (path === "/mediator" && role === "mediator") content = <AdminShell {...props} pendingCount={pendingRequestsCount}><MobileFieldMediatorDashboard mediatorName={worker.full_name} /></AdminShell>;
+  else if (path === "/mediator/cazuri" && role === "mediator") content = <AdminShell {...props} pendingCount={pendingRequestsCount}><main id="main-content" className="min-h-dvh bg-[var(--panel-surface)] px-4 py-5 pb-24 text-[var(--panel-ink)] sm:px-6 sm:py-6"><CaseTrackingMatrix /></main></AdminShell>;
   else if (path === "/calendar" && role === "doctor") content = <CalendarDashboard {...props} initialPatients={patients} pendingRequestsCount={pendingRequestsCount} />;
   else if (path === "/meet" && role === "doctor") content = <MeetDashboard {...props} assignedPatients={patients} pendingRequestsCount={pendingRequestsCount} initialMeetings={data.meetings.filter((m) => patients.some((p) => p.id === m.patient_id))} />;
   else if (meetingMatch && data.meetings.some((m) => m.id === meetingMatch[2] && m.patient_id === meetingMatch[1] && patients.some((p) => p.id === m.patient_id))) content = <FollowupMeetingWorkspace {...props} meetingId={meetingMatch[2]} patientId={meetingMatch[1]} />;

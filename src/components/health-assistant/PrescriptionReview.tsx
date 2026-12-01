@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ListenButton } from "@/components/ui/ListenButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
+  ArrowLeftIcon,
   CameraIcon,
   ChevronDownIcon,
   ImageIcon,
@@ -17,7 +18,8 @@ import {
   TrashIcon,
 } from "@/components/ui/icons";
 import { useAssistantCopy } from "@/components/health-assistant/assistant-copy";
-import { AI_CHAT_COPY } from "@/components/health-assistant/ai-chat-copy";
+import { AI_CHAT_CHROME_COPY, AI_CHAT_COPY } from "@/components/health-assistant/ai-chat-copy";
+import { MediatorRequestModal } from "@/components/health-assistant/MediatorRequestModal";
 import { PrescriptionStructuredResult } from "@/components/health-assistant/PrescriptionStructuredResult";
 import { useReadAloud } from "@/components/health-check/readingTools";
 import { prefersCalmOrReducedMotion, useReadingLevel } from "@/lib/comfort-preferences";
@@ -263,7 +265,7 @@ export function PrescriptionReview() {
       modeName: "Написать",
       modePhoto: "Сделать фото",
       nameTitle: "Введите название лекарства",
-      nameHint: "Укажите название с упаковки или рецепта — например, от боли, для сна, эмоционального равновесия или контрацепции.",
+      nameHint: "Укажите название с упаковки или рецепта: например, от боли, для сна, эмоционального равновесия или контрацепции.",
       nameLabel: "Название лекарства",
       namePh: "Например: Ибупрофен",
       nameSubmit: "Проверить лекарство",
@@ -326,7 +328,7 @@ export function PrescriptionReview() {
       modeName: "Write",
       modePhoto: "Take a photo",
       nameTitle: "Type the medicine name",
-      nameHint: "Enter the name from the box or prescription — for pain, sleep, mental wellbeing, or contraception.",
+      nameHint: "Enter the name from the box or prescription, for example for pain, sleep, mental wellbeing, or contraception.",
       nameLabel: "Medicine name",
       namePh: "For example: Ibuprofen",
       nameSubmit: "Check medicine",
@@ -388,7 +390,7 @@ export function PrescriptionReview() {
       modeName: "Scrie",
       modePhoto: "Fă o poză",
       nameTitle: "Scrie numele medicamentului",
-      nameHint: "Scrie numele de pe cutie sau rețetă — de exemplu, pentru durere, somn, echilibru emoțional sau contracepție.",
+      nameHint: "Scrie numele de pe cutie sau rețetă, de exemplu pentru durere, somn, echilibru emoțional sau contracepție.",
       nameLabel: "Numele medicamentului",
       namePh: "De exemplu: Ibuprofen",
       nameSubmit: "Vezi informațiile",
@@ -450,7 +452,7 @@ export function PrescriptionReview() {
       modeName: "Shkruaj",
       modePhoto: "Bëj një foto",
       nameTitle: "Shkruaj emrin e ilaçit",
-      nameHint: "Shkruaj emrin nga kutia ose receta — për dhimbje, gjumë, mirëqenie emocionale ose kontracepsion.",
+      nameHint: "Shkruaj emrin nga kutia ose receta, për shembull për dhimbje, gjumë, mirëqenie emocionale ose kontracepsion.",
       nameLabel: "Emri i ilaçit",
       namePh: "Për shembull: Ibuprofen",
       nameSubmit: "Shiko informacionin",
@@ -512,7 +514,7 @@ export function PrescriptionReview() {
       modeName: "Scrivi",
       modePhoto: "Scatta una foto",
       nameTitle: "Scrivi il nome del farmaco",
-      nameHint: "Inserisci il nome dalla scatola o dalla ricetta — per dolore, sonno, benessere emotivo o contraccezione.",
+      nameHint: "Inserisci il nome dalla scatola o dalla ricetta, ad esempio per dolore, sonno, benessere emotivo o contraccezione.",
       nameLabel: "Nome del farmaco",
       namePh: "Ad esempio: Ibuprofene",
       nameSubmit: "Verifica il farmaco",
@@ -574,7 +576,7 @@ export function PrescriptionReview() {
       modeName: "Upiši",
       modePhoto: "Snimi fotografiju",
       nameTitle: "Upiši naziv lijeka",
-      nameHint: "Upiši naziv s kutije ili recepta — za bol, san, mentalno zdravlje ili kontracepciju.",
+      nameHint: "Upiši naziv s kutije ili recepta, na primjer za bol, san, mentalno zdravlje ili kontracepciju.",
       nameLabel: "Naziv lijeka",
       namePh: "Na primjer: Ibuprofen",
       nameSubmit: "Provjeri lijek",
@@ -636,7 +638,7 @@ export function PrescriptionReview() {
       modeName: "Ramov",
       modePhoto: "Ker jekh poza",
       nameTitle: "Ramov o anav e drabako",
-      nameHint: "Thov o anav katar i kutija vaj i receta — vash dukh, sovimos, vilo vaj kontracepcia.",
+      nameHint: "Thov o anav katar i kutija vaj i receta, misal vash dukh, sovimos, vilo vaj kontracepcia.",
       nameLabel: "Anav e drabako",
       namePh: "Misal: Ibuprofen",
       nameSubmit: "Dikh e informaciye",
@@ -709,6 +711,7 @@ export function PrescriptionReview() {
   const [selectedReasons, setSelectedReasons] = useState<ReasonChipKey[]>([]);
   const [context, setContext] = useState("");
   const [result, setResult] = useState<ReviewResponse | null>(null);
+  const [mediatorModalOpen, setMediatorModalOpen] = useState(false);
   const [qualityState, setQualityState] = useState<"idle" | "checking" | "good" | "warn">("idle");
   const safetyCopy = (AI_CHAT_COPY[lang] ?? AI_CHAT_COPY.en).safety;
   const [errorKind, setErrorKind] = useState<
@@ -745,6 +748,10 @@ export function PrescriptionReview() {
       {" "}
       <Link
         href={withLangPrefix("/get-help?mode=mediator", lang)}
+        onClick={(event) => {
+          event.preventDefault();
+          setMediatorModalOpen(true);
+        }}
         className="rounded-xs font-semibold text-foreground underline decoration-amber-care decoration-2 underline-offset-4 transition-colors duration-[var(--dur-fast)] hover:text-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
       >
         {t.reviewErrLink}
@@ -1118,6 +1125,15 @@ export function PrescriptionReview() {
       <Container>
         <PageHeader
           className="print:hidden"
+          above={
+            <Link
+              href={withLangPrefix("/", lang)}
+              className="-ml-2 inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-meta font-semibold text-muted-foreground transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+            >
+              <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{(AI_CHAT_CHROME_COPY[lang] ?? AI_CHAT_CHROME_COPY.ro).quickNav.backHome}</span>
+            </Link>
+          }
           title={pageTitle}
           lead={pageLead}
           actions={
@@ -1150,39 +1166,37 @@ export function PrescriptionReview() {
             >
               <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:space-y-6 sm:p-6 lg:p-7" aria-busy={isSubmitting}>
                 <div
-                  role="tablist"
+                  role="group"
                   aria-label={t.modeLabel}
-                  className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-muted/65 p-1"
+                  className="flex w-full flex-wrap gap-1 rounded-xl border border-border bg-muted/65 p-1"
                 >
                   <button
                     type="button"
-                    role="tab"
                     data-segmented=""
-                    aria-selected={inputMode === "name"}
+                    aria-pressed={inputMode === "name"}
                     onClick={() => handleModeSwitch("name")}
-                    className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-meta font-semibold leading-tight transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-center text-meta font-semibold leading-tight transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       inputMode === "name"
                         ? "border-rose-border bg-rose-tint text-rose-ink shadow-2xs"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <SearchIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0">{t.modeName}</span>
+                    <span>{t.modeName}</span>
                   </button>
                   <button
                     type="button"
-                    role="tab"
                     data-segmented=""
-                    aria-selected={inputMode === "photo"}
+                    aria-pressed={inputMode === "photo"}
                     onClick={() => handleModeSwitch("photo")}
-                    className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-meta font-semibold leading-tight transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-center text-meta font-semibold leading-tight transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       inputMode === "photo"
                         ? "border-rose-border bg-rose-tint text-rose-ink shadow-2xs"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <CameraIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0">{t.modePhoto}</span>
+                    <span>{t.modePhoto}</span>
                   </button>
                 </div>
 
@@ -1599,6 +1613,13 @@ export function PrescriptionReview() {
           </div>
         </div>
       </Container>
+
+      <MediatorRequestModal
+        open={mediatorModalOpen}
+        onOpenChange={setMediatorModalOpen}
+        hideTrigger
+        defaultScenario={medicineName.trim() || "prescription-review"}
+      />
     </main>
   );
 }

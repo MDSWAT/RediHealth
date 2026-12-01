@@ -22,7 +22,7 @@ const mobileMenuEnd = HEADER_SOURCE.indexOf("</header>");
 const MOBILE_MENU_SOURCE = HEADER_SOURCE.slice(mobileMenuStart, mobileMenuEnd);
 
 describe("mobile navigation drawer (#mobile-menu)", () => {
-  it("uses clean white ground, subtly bordered cards, and removes duplicate triage CTA", () => {
+  it("uses clean white ground, hairline structure without card stacks or decorative arrows, and removes duplicate triage CTA", () => {
     expect(mobileMenuStart).toBeGreaterThan(-1);
     expect(mobileMenuEnd).toBeGreaterThan(mobileMenuStart);
 
@@ -37,7 +37,12 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     expect(MOBILE_MENU_SOURCE).not.toContain("rounded-2xl");
     expect(MOBILE_MENU_SOURCE).not.toContain("rounded-full");
     expect(MOBILE_MENU_SOURCE).not.toContain("bg-primary-soft/45");
-    expect(MOBILE_MENU_SOURCE).toContain('variant="outline"');
+    expect(MOBILE_MENU_SOURCE).not.toContain("DRAWER_CARD");
+    expect(MOBILE_MENU_SOURCE).not.toContain("ChevronRightIcon");
+    expect(HEADER_SOURCE).not.toContain("ChevronRightIcon");
+    expect(HEADER_SOURCE).not.toContain("<kbd");
+    expect(MOBILE_MENU_SOURCE).toContain('variant="primary"');
+    expect(MOBILE_MENU_SOURCE).not.toContain("#c62f3c");
     expect(HEADER_SOURCE).toContain("gap-0.5 md:hidden");
     expect(HEADER_SOURCE).toContain("capsuleCloseItem()");
     expect(HEADER_SOURCE).toMatch(/!mobileOpen\s*&&[\s\S]*?<UniversalEmergencyBanner/);
@@ -58,7 +63,8 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     const languageAt = MOBILE_MENU_SOURCE.indexOf("<LanguageSelector");
     const liveDoctorAt = MOBILE_MENU_SOURCE.indexOf('href={withLangPrefix("/medic-online", lang)}');
     const aiAssistantAt = MOBILE_MENU_SOURCE.indexOf('href={withLangPrefix("/ai-assistant", lang)}');
-    const linksAt = MOBILE_MENU_SOURCE.indexOf("primaryLinks.map");
+    const linksAt = MOBILE_MENU_SOURCE.indexOf("mobileCoreLinks.map");
+    const moreLinksAt = MOBILE_MENU_SOURCE.indexOf("mobileMoreLinks.map");
     const homeAt = MOBILE_MENU_SOURCE.indexOf('href={withLangPrefix("/", lang)}');
     const feedbackAt = MOBILE_MENU_SOURCE.indexOf("openSiteFeedback()");
     const emergencyAt = MOBILE_MENU_SOURCE.indexOf("sticky bottom-0");
@@ -67,7 +73,8 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     expect(languageAt).toBeLessThan(liveDoctorAt);
     expect(liveDoctorAt).toBeLessThan(aiAssistantAt);
     expect(aiAssistantAt).toBeLessThan(linksAt);
-    expect(linksAt).toBeLessThan(homeAt);
+    expect(linksAt).toBeLessThan(moreLinksAt);
+    expect(moreLinksAt).toBeLessThan(homeAt);
     expect(MOBILE_MENU_SOURCE).toContain("<HomeIcon");
     expect(MOBILE_MENU_SOURCE).toContain("{chrome.homeShort}");
 
@@ -80,19 +87,25 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     expect(HEADER_SOURCE).toMatch(/<Logo[\s\S]*?className="min-h-11 [^"]*"[\s\S]*?onClick=\{closeMobile\}/);
   });
 
-  it("places all 6 core destinations including /mediatori in a unified single-column editorial list", () => {
+  it("uses progressive disclosure across desktop primary + More tools and mobile core + More tools and news", () => {
     expect(HEADER_SOURCE).toContain('href: "/health-information"');
     expect(HEADER_SOURCE).toContain('href: "/health-check"');
     expect(HEADER_SOURCE).toContain('href: "/prescription-review"');
     expect(HEADER_SOURCE).toContain('href: "/find-help"');
+    expect(HEADER_SOURCE).toContain('href: "/medic-online"');
     expect(HEADER_SOURCE).toContain('href: "/mediatori"');
+    expect(HEADER_SOURCE).toContain('href: "/health-assistant"');
+    expect(HEADER_SOURCE).toContain('href: "/get-help"');
     expect(HEADER_SOURCE).toContain('href: "/stiri"');
 
-    // Desktop nav and mobile drawer share primaryLinks, with /mediatori inside the primary <nav>.
-    expect(MOBILE_MENU_SOURCE).toContain("primaryLinks.map");
-    expect(MOBILE_MENU_SOURCE).toContain("grid grid-cols-2");
+    // Desktop has 4 primary links + 1 More tools disclosure; mobile has 4 core links + collapsible More tools and news.
+    expect(HEADER_SOURCE).toContain("desktopPrimaryLinks.map");
+    expect(HEADER_SOURCE).toContain("desktopMoreLinks.map");
+    expect(MOBILE_MENU_SOURCE).toContain("mobileCoreLinks.map");
+    expect(MOBILE_MENU_SOURCE).toContain("mobileMoreLinks.map");
+    expect(MOBILE_MENU_SOURCE).toContain("min-[380px]:grid-cols-2");
+    expect(MOBILE_MENU_SOURCE).toContain('data-drawer-care-grid=""');
     expect(MOBILE_MENU_SOURCE).toContain("divide-y");
-    expect(MOBILE_MENU_SOURCE).toContain("ChevronRightIcon");
     expect(MOBILE_MENU_SOURCE).toContain("flex flex-wrap");
     expect(HEADER_SOURCE).toContain("mobileMenuRef.current.scrollTop = 0");
     expect(MOBILE_MENU_SOURCE).not.toContain("{tHeader.forMediatorsSub}");
@@ -101,7 +114,7 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     expect(MOBILE_MENU_SOURCE).not.toContain("line-clamp-1");
   });
 
-  it("maps active routes 1-to-1 including /stiri and /news across locales, and keeps Footer public", () => {
+  it("maps active routes 1-to-1 including /stiri and /news across locales, and keeps Footer public in 3 columns", () => {
     expect(HEADER_SOURCE).toContain('currentPath === "/news"');
     expect(HEADER_SOURCE).toContain('currentPath.startsWith("/news/")');
     expect(HEADER_SOURCE).not.toContain("isGuidanceRoute");
@@ -112,29 +125,40 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
     );
     expect(footerSource).not.toContain("/medic-online/programare");
     expect(footerSource).not.toContain("/panel");
-    expect(footerSource).not.toContain('href: "/health-assistant"');
+    expect(footerSource).not.toContain("Reveal");
+    expect(footerSource).not.toContain("CheckIcon");
+    expect(footerSource).toContain("sm:grid-cols-3");
+    expect(footerSource).toContain('href: "/get-help"');
+    expect(footerSource).toContain('href: "/health-assistant"');
   });
 
   it("wires listRow, collapsible, and openDrawerSection mutual exclusion", () => {
-    expect(HEADER_SOURCE).toContain('useState<"language" | "comfort" | null>(null)');
+    expect(HEADER_SOURCE).toContain('useState<"language" | "more" | "comfort" | null>(null)');
     expect(MOBILE_MENU_SOURCE).toContain("listRow");
     expect(MOBILE_MENU_SOURCE).toContain("collapsible");
     expect(MOBILE_MENU_SOURCE).toContain('open={openDrawerSection === "language"}');
     expect(MOBILE_MENU_SOURCE).toContain('open={openDrawerSection === "comfort"}');
     expect(MOBILE_MENU_SOURCE).toContain('prev === "language" ? null : prev');
+    expect(MOBILE_MENU_SOURCE).toContain('prev === "more" ? null : "more"');
     expect(MOBILE_MENU_SOURCE).toContain('prev === "comfort" ? null : prev');
   });
 
-  it("keeps LanguageSelector and ComfortMenu copy free of middle dots, ampersands, and non-sentence casing", () => {
+  it("keeps LanguageSelector, ComfortMenu, and chromeCopy free of middle dots, ampersands, em-dashes, and non-sentence casing", () => {
     for (const lang of LANGS) {
       const langCopy = languageSelectorCopy[lang];
       const comfortCopy = COMFORT_COPY[lang];
+      const chrome = chromeCopy[lang];
 
-      for (const value of [...Object.values(langCopy), ...Object.values(comfortCopy)]) {
+      for (const value of [
+        ...Object.values(langCopy),
+        ...Object.values(comfortCopy),
+        ...Object.values(chrome),
+      ]) {
         expect(typeof value, `${lang}`).toBe("string");
         expect(value.trim().length, `${lang}: "${value}"`).toBeGreaterThan(0);
         expect(value, `${lang}: "${value}"`).not.toContain("·");
         expect(value, `${lang}: "${value}"`).not.toContain("&");
+        expect(value, `${lang}: "${value}"`).not.toContain("—");
         expect(value[0], `${lang}: "${value}"`).toBe(value[0].toLocaleUpperCase());
       }
     }

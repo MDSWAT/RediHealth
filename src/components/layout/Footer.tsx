@@ -6,9 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Container } from "@/components/ui/Container";
-import { CheckIcon, ChevronDownIcon, GlobeIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, GlobeIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
-import { Reveal } from "@/components/ui/Reveal";
 import { getChromeCopy } from "@/components/layout/chrome-copy";
 import { languageSelectorCopy, orderedLanguages } from "@/components/layout/LanguageSelector";
 import { AI_CHAT_COPY } from "@/components/health-assistant/ai-chat-copy";
@@ -30,7 +29,7 @@ import { openCookiePreferences } from "@/lib/privacy/cookie-consent";
 import { LEGAL_OPERATOR } from "@/lib/legal-config";
 
 const FOOTER_UTILITY_LINK_CLASS =
-  "hero-focus -mx-2 -my-1.5 inline-flex min-h-11 items-center whitespace-nowrap rounded-(--radius-control) px-2 text-meta text-mist press-on-dark transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:text-paper hover:underline hover:decoration-paper/45 hover:underline-offset-4 motion-reduce:transition-none";
+  "hero-focus -mx-2 -my-1.5 inline-flex min-h-11 max-w-full items-center whitespace-nowrap rounded-(--radius-control) px-2 text-meta text-mist press-on-dark transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:text-paper hover:underline hover:decoration-paper/45 hover:underline-offset-4 motion-reduce:transition-none";
 
 const EmergencySignsModal = dynamic(
   () => import("@/components/emergency/EmergencySignsModal").then((mod) => mod.EmergencySignsModal),
@@ -43,10 +42,8 @@ const EmergencyDialerGate = dynamic(
 
 /**
  * Footer: the ink ground that closes every page, mirroring the ink hero. A short statement of
- * what RediHealth is, four link columns with 44px rows, a calm 112 reminder (with the
- * alarm-signs guide), every language by its own name, and the legal line. Sentence case, no
- * ampersands in prose.
- * The two dialogs render beside the footer, not inside it, so they keep their own text colour.
+ * what RediHealth is, three clear link groups with 44px single-line rows, a calm 112 reminder
+ * (with the alarm-signs guide), every language by its own name, and the legal line.
  */
 export function Footer() {
   const { lang, t, setLang } = useLanguage();
@@ -92,7 +89,18 @@ export function Footer() {
 
   const columns: { heading: string; links: { label: string; href: string }[] }[] = [
     {
-      heading: tFooter.col1Heading,
+      heading: chrome.footerCareHeading,
+      links: [
+        { label: chrome.liveDoctor, href: "/medic-online" },
+        { label: tFooter.col2Link1, href: "/find-help" },
+        { label: tFooter.col3Link1, href: "/mediatori" },
+        { label: tFooter.col3Link2, href: "/mediatori#solicita" },
+        { label: t.header.getHelp, href: "/get-help" },
+        { label: tFooter.col2Link3, href: "/contul-meu" },
+      ],
+    },
+    {
+      heading: chrome.footerLearnHeading,
       links: [
         { label: tFooter.col1Link1, href: "/health-information" },
         { label: tFooter.col1Link2, href: "/health-check" },
@@ -100,30 +108,16 @@ export function Footer() {
         ...(isOnline
           ? [{ label: (AI_CHAT_COPY[lang] ?? AI_CHAT_COPY.ro).navLabel, href: "/ai-assistant" }]
           : []),
-      ],
-    },
-    {
-      heading: tFooter.col2Heading,
-      links: [
-        { label: chrome.liveDoctor, href: "/medic-online" },
-        { label: tFooter.col2Link1, href: "/find-help" },
+        { label: chrome.doctorAndPapers, href: "/health-assistant" },
         { label: tFooter.col2Link2, href: "/stiri" },
-        { label: tFooter.col2Link3, href: "/contul-meu" },
       ],
     },
     {
-      heading: tFooter.col3Heading,
-      links: [
-        { label: tFooter.col3Link1, href: "/mediatori" },
-        { label: tFooter.col3Link2, href: "/mediatori#solicita" },
-        { label: tFooter.col3Link3, href: "/mediatori#protocol" },
-        { label: tFooter.col4Link2, href: "/contact" },
-      ],
-    },
-    {
-      heading: tFooter.col4Heading,
+      heading: chrome.footerAboutHeading,
       links: [
         { label: tFooter.col4Link1, href: "/about" },
+        { label: tFooter.col3Link3, href: "/mediatori#protocol" },
+        { label: tFooter.col4Link2, href: "/contact" },
         { label: tFooter.col4Link3, href: "/accessibility" },
         { label: tFooter.col4Link4, href: "/privacy" },
         { label: tFooter.col4Link5, href: "/terms" },
@@ -139,7 +133,7 @@ export function Footer() {
           <WheelBackdrop placement="footer" />
         </div>
         <Container className="pt-12 pb-10 sm:pt-16 sm:pb-12">
-          <div className="grid gap-10 xl:grid-cols-[1.1fr_2.9fr] xl:gap-12">
+          <div className="grid gap-10 xl:grid-cols-[1.1fr_2.4fr] xl:gap-14">
             <div className="max-w-sm space-y-4">
               <Logo className="hero-focus" tone="light" href={withLangPrefix("/", lang)} label={chrome.homeLink} />
               <p className="text-body text-mist">{tFooter.brandDescription}</p>
@@ -149,8 +143,7 @@ export function Footer() {
             </div>
 
             <nav aria-label={chrome.footerNav}>
-              {/* The four columns arrive one after another as the footer comes into view. */}
-              <Reveal stagger className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-3">
                 {columns.map((column) => (
                   <div key={column.heading} className="min-w-0">
                     <h2 className="text-body font-semibold leading-snug text-paper">{column.heading}</h2>
@@ -159,16 +152,16 @@ export function Footer() {
                         <li key={link.href}>
                           <Link
                             href={withLangPrefix(link.href, lang)}
-                            className="group hero-focus -mx-2 flex min-h-11 items-center rounded-(--radius-control) px-2 py-2.5 text-body leading-snug break-words text-mist press-on-dark hover:text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none"
+                            className="group hero-focus -mx-2 flex min-h-11 items-center rounded-(--radius-control) px-2 py-2 text-body leading-snug text-mist press-on-dark hover:text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none"
                           >
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{link.label}</span>
+                            <span className="min-w-0 whitespace-nowrap">{link.label}</span>
                           </Link>
                         </li>
                       ))}
                     </ul>
                   </div>
                 ))}
-              </Reveal>
+              </div>
             </nav>
           </div>
 
@@ -239,14 +232,13 @@ export function Footer() {
                             setLang(item.code);
                           }}
                           className={cn(
-                            "hero-focus flex min-h-10 items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
+                            "hero-focus flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
                             isCurrent
-                              ? "bg-paper/12 font-semibold text-paper"
+                              ? "bg-paper/14 font-semibold text-paper ring-1 ring-inset ring-paper/35"
                               : "font-medium text-mist hover:bg-paper/8 hover:text-paper",
                           )}
                         >
                           <span>{item.label}</span>
-                          {isCurrent && <CheckIcon className="h-4 w-4 shrink-0 text-paper" aria-hidden="true" />}
                         </a>
                       </li>
                     );

@@ -1,12 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { PhoneIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, PhoneIcon } from "@/components/ui/icons";
 import { Container } from "@/components/ui/Container";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageListenAction } from "@/components/ui/PageListenAction";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { withLangPrefix } from "@/lib/i18n/routing";
 import { translations, type Lang } from "@/lib/i18n/translations";
+
+const BACK_HOME_LABEL: Record<Lang, string> = {
+  ro: "Înapoi la prima pagină",
+  en: "Back to home",
+  sq: "Kthehu në krye",
+  it: "Torna all'inizio",
+  hr: "Natrag na početnu",
+  rom: "Palpale khere",
+  ru: "На главную",
+};
 
 function useSafeLanguage() {
   try {
@@ -138,6 +150,15 @@ export function MediatorPublicHero({ lang: langProp }: { lang?: Lang }) {
   return (
     <section className="border-b border-border bg-background pb-10 sm:pb-16">
       <Container>
+        <div className="pt-4">
+          <Link
+            href={withLangPrefix("/", lang)}
+            className="press-row -ml-2 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-body font-medium text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+          >
+            <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{BACK_HOME_LABEL[lang] ?? BACK_HOME_LABEL.ro}</span>
+          </Link>
+        </div>
         <PageHeader
           title={copy.title}
           lead={copy.subtitle}

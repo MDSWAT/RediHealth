@@ -1,14 +1,16 @@
 "use client";
 import { trackEvent } from "@/lib/analytics-events";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { ChevronDownIcon, HandHelpingIcon, XIcon } from "@/components/ui/icons";
-import { useRecaptcha } from "@/components/security/RecaptchaProvider";
+import styles from "@/components/emergency/EmergencyOverlay.module.css";
+import { captchaErrorMessage, useRecaptcha } from "@/components/security/RecaptchaProvider";
+import { cn } from "@/lib/cn";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { getOfflineUiCopy } from "@/lib/i18n/offline-copy";
-import { DEFAULT_LANG, withLangPrefix } from "@/lib/i18n/routing";
+import { DEFAULT_LANG, REQUEST_LANG_HEADER, withLangPrefix } from "@/lib/i18n/routing";
 import type { Lang } from "@/lib/i18n/translations";
 import { COUNTRY_LABELS, SUPPORTED_COUNTRIES, type CountryCode } from "@/lib/countries";
 import {
@@ -31,14 +33,22 @@ interface MediatorRequestModalProps {
   /** Scenario title sent to the mediator inbox (mediators read it in Romanian). */
   defaultScenario?: string;
   className?: string;
+  /** Optional controlled open state for custom triggers (e.g. Symptom Check result). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Hide the built-in trigger button when opened from an external control. */
+  hideTrigger?: boolean;
+  triggerLabel?: string;
+  triggerVariant?: "action" | "outline" | "primary" | "ghost";
+  triggerSize?: "md" | "lg";
 }
 
 const dict = {
   ru: {
     trigger: "Помощь медиатора",
-    title: "Запросить медиатора по вопросам общественного здравоохранения",
+    title: "Запросить помощь медицинского медиатора",
     subtitle:
-      "Медиатор по вопросам здравоохранения – это человек из вашего сообщества, который бесплатно помогает вам с врачами, документами и посещениями больниц.",
+      "Медицинский медиатор является специалистом из вашего сообщества, который бесплатно помогает с врачами, документами и визитами в больницу.",
     nameLabel: "Ваше имя или инициалы",
     namePlaceholder: "Например: Мария И.",
     phoneLabel: "Номер телефона",
@@ -48,19 +58,20 @@ const dict = {
     locationLabel: "Город или деревня (по желанию)",
     locationPlaceholder: "Например: Флорешты",
     consent: "Я прочитал и согласен с",
-    privacyLink: "Политика конфиденциальности",
+    privacyLink: "политикой конфиденциальности",
     required: "требуется",
     submitButton: "Отправить запрос",
     submitting: "Отправка…",
     cancel: "Отмена",
     phoneError: "Пожалуйста, введите номер телефона, по которому мы можем вам позвонить (минимум 8 цифр).",
     countyError: "Пожалуйста, выберите свой округ.",
-    consentError: "Пожалуйста, подтвердите, что вы согласны с Политикой конфиденциальности.",
+    consentError: "Пожалуйста, подтвердите, что вы согласны с политикой конфиденциальности.",
     sendError: "Нам не удалось отправить ваш запрос. Пожалуйста, повторите попытку через несколько минут.",
     rateLimitError: "С этого устройства было отправлено слишком много запросов. Пожалуйста, повторите попытку немного позже.",
     successTitle: "Ваш запрос отправлен",
     successMessage:
-      "Посредник по вопросам здравоохранения из вашего региона позвонит вам как можно скорее, обычно в течение 24 часов.",
+      "Медицинский медиатор из вашего региона позвонит вам как можно скорее, обычно в течение 24 часов.",
+    mediatorsLink: "Как помогают медиаторы",
     close: "Закрыть",
   },
 
@@ -78,19 +89,20 @@ const dict = {
     locationLabel: "Town or village (optional)",
     locationPlaceholder: "For example: Florești",
     consent: "I have read and agree to the",
-    privacyLink: "Privacy Policy",
+    privacyLink: "privacy policy",
     required: "required",
     submitButton: "Send request",
     submitting: "Sending…",
     cancel: "Cancel",
     phoneError: "Please enter a phone number we can call you on (at least 8 digits).",
     countyError: "Please choose your county.",
-    consentError: "Please confirm that you agree to the Privacy Policy.",
+    consentError: "Please confirm that you agree to the privacy policy.",
     sendError: "We could not send your request. Please try again in a few minutes.",
     rateLimitError: "Too many requests were sent from this device. Please try again a little later.",
     successTitle: "Your request has been sent",
     successMessage:
       "A health mediator from your area will call you as soon as possible, usually within 24 hours.",
+    mediatorsLink: "How mediators help",
     close: "Close",
   },
   ro: {
@@ -107,19 +119,20 @@ const dict = {
     locationLabel: "Localitate (opțional)",
     locationPlaceholder: "De exemplu: Florești",
     consent: "Am citit și sunt de acord cu",
-    privacyLink: "Politica de confidențialitate",
+    privacyLink: "politica de confidențialitate",
     required: "obligatoriu",
     submitButton: "Trimite cererea",
     submitting: "Se trimite…",
     cancel: "Anulează",
     phoneError: "Introdu un număr de telefon la care te putem suna (minimum 8 cifre).",
     countyError: "Alege județul în care te afli.",
-    consentError: "Confirmă că ești de acord cu Politica de confidențialitate.",
+    consentError: "Confirmă că ești de acord cu politica de confidențialitate.",
     sendError: "Nu am putut trimite cererea. Încearcă din nou peste câteva minute.",
     rateLimitError: "Ai trimis prea multe cereri de pe acest dispozitiv. Încearcă din nou mai târziu.",
     successTitle: "Cererea a fost trimisă",
     successMessage:
       "Un mediator sanitar din zona ta te va suna cât mai curând, de obicei în 24 de ore.",
+    mediatorsLink: "Cum te ajută mediatorii",
     close: "Închide",
   },
   sq: {
@@ -136,19 +149,20 @@ const dict = {
     locationLabel: "Qyteti ose fshati (sipas dëshirës)",
     locationPlaceholder: "Për shembull: Florești",
     consent: "E kam lexuar dhe pranoj",
-    privacyLink: "Politikën e Privatësisë",
+    privacyLink: "politikën e privatësisë",
     required: "e detyrueshme",
     submitButton: "Dërgo kërkesën",
     submitting: "Po dërgohet…",
     cancel: "Anulo",
     phoneError: "Shkruaj një numër telefoni ku mund të të telefonojmë (të paktën 8 shifra).",
     countyError: "Zgjidh qarkun ku ndodhesh.",
-    consentError: "Konfirmo që pranon Politikën e Privatësisë.",
+    consentError: "Konfirmo që pranon politikën e privatësisë.",
     sendError: "Nuk mundëm ta dërgojmë kërkesën. Provo përsëri pas pak minutash.",
     rateLimitError: "Nga kjo pajisje janë dërguar shumë kërkesa. Provo përsëri pak më vonë.",
     successTitle: "Kërkesa jote u dërgua",
     successMessage:
       "Një mediator shëndetësor nga zona jote do të të telefonojë sa më shpejt, zakonisht brenda 24 orëve.",
+    mediatorsLink: "Si ndihmojnë mediatorët",
     close: "Mbyll",
   },
   it: {
@@ -165,19 +179,20 @@ const dict = {
     locationLabel: "Comune o località (facoltativo)",
     locationPlaceholder: "Ad esempio: Florești",
     consent: "Ho letto e accetto la",
-    privacyLink: "Informativa sulla privacy",
+    privacyLink: "informativa sulla privacy",
     required: "obbligatorio",
     submitButton: "Invia la richiesta",
     submitting: "Invio in corso…",
     cancel: "Annulla",
     phoneError: "Inserisci un numero a cui possiamo chiamarti (almeno 8 cifre).",
     countyError: "Scegli la provincia in cui ti trovi.",
-    consentError: "Conferma di accettare l'Informativa sulla privacy.",
+    consentError: "Conferma di accettare l'informativa sulla privacy.",
     sendError: "Non è stato possibile inviare la richiesta. Riprova tra qualche minuto.",
     rateLimitError: "Da questo dispositivo sono state inviate troppe richieste. Riprova un po' più tardi.",
     successTitle: "La tua richiesta è stata inviata",
     successMessage:
       "Un mediatore sanitario della tua zona ti chiamerà il prima possibile, di solito entro 24 ore.",
+    mediatorsLink: "Come aiutano i mediatori",
     close: "Chiudi",
   },
   hr: {
@@ -194,19 +209,20 @@ const dict = {
     locationLabel: "Mjesto ili naselje (nije obavezno)",
     locationPlaceholder: "Na primjer: Florești",
     consent: "Pročitao ili pročitala sam i prihvaćam",
-    privacyLink: "Pravila privatnosti",
+    privacyLink: "pravila privatnosti",
     required: "obavezno",
     submitButton: "Pošalji zahtjev",
     submitting: "Šalje se…",
     cancel: "Odustani",
     phoneError: "Unesi broj telefona na koji te možemo nazvati (najmanje 8 znamenki).",
     countyError: "Odaberi područje u kojem se nalaziš.",
-    consentError: "Potvrdi da prihvaćaš Pravila privatnosti.",
+    consentError: "Potvrdi da prihvaćaš pravila privatnosti.",
     sendError: "Nismo uspjeli poslati zahtjev. Pokušaj ponovno za nekoliko minuta.",
     rateLimitError: "S ovog je uređaja poslano previše zahtjeva. Pokušaj ponovno malo kasnije.",
     successTitle: "Tvoj zahtjev je poslan",
     successMessage:
       "Zdravstveni medijator iz tvog područja nazvat će te što prije, obično u roku od 24 sata.",
+    mediatorsLink: "Kako pomažu medijatori",
     close: "Zatvori",
   },
   rom: {
@@ -223,30 +239,60 @@ const dict = {
     locationLabel: "Foro vaj gav (te manges)",
     locationPlaceholder: "Misal: Florești",
     consent: "Ginadem thaj kabulisarav",
-    privacyLink: "Politika vash garavimos",
+    privacyLink: "politika vash garavimos",
     required: "musaj",
     submitButton: "Bichav o mangimos",
     submitting: "Bichavel pe…",
     cancel: "Mekh",
     phoneError: "Ramov jekh telefonesko numero kaj shaj akharas tut (barem 8 cifre).",
     countyError: "Alosar o judetso kaj san.",
-    consentError: "Phen kaj kabulisares i Politika vash garavimos.",
+    consentError: "Phen kaj kabulisares i politika vash garavimos.",
     sendError: "Nashti bichaldas o mangimos. Zumav pale pala nesave minutia.",
     rateLimitError: "But mangimata sas bichalde katar kadava aparati. Zumav pale maj palal.",
     successTitle: "Chiro mangimos sas bichaldo",
     successMessage:
       "Jekh sastipnasko mediatori katar chiro than ka akharel tut sigo, maj butivar ande 24 chasura.",
+    mediatorsLink: "Sar zhutin e mediatorya",
     close: "Phandav",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
-export function MediatorRequestModal({ defaultScenario, className = "" }: MediatorRequestModalProps) {
+function isPointerOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
+
+export function MediatorRequestModal({
+  defaultScenario,
+  className = "",
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+  triggerLabel,
+  triggerVariant = "outline",
+  triggerSize = "lg",
+}: MediatorRequestModalProps) {
   const { lang } = useLanguage();
   const executeCaptcha = useRecaptcha();
   const t = dict[lang] || dict[DEFAULT_LANG];
   const ids = useId();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : internalOpen;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) setInternalOpen(next);
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange],
+  );
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(() => defaultCountryForLang(lang));
@@ -265,10 +311,9 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
   const triggerRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  function handleClose() {
-    setIsOpen(false);
+  const resetFormState = useCallback(() => {
     setSubmitted(false);
     setName("");
     setPhone("");
@@ -278,39 +323,70 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
     setConsent(false);
     setErrorMessage("");
     setErrors({});
+  }, [lang]);
+
+  const handleClose = useCallback(() => {
+    setOpen(false);
+    resetFormState();
     triggerRef.current?.focus();
-  }
+  }, [resetFormState, setOpen]);
+
+  const handleCloseRef = useRef(handleClose);
+  useEffect(() => {
+    handleCloseRef.current = handleClose;
+  }, [handleClose]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    // The title, not a field: the keyboard stays down until the person has read what this is.
-    titleRef.current?.focus();
-    // Capture phase + preventDefault: Escape closes the dialog without also stepping the triage back.
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setIsOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-      // Keep Tab inside the dialog while it is open.
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])",
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
       }
     }
-    document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
+
+    // Focus title first so the mobile keyboard stays down until the visitor reads the context.
+    titleRef.current?.focus();
+
+    const handleNativeClose = () => {
+      // Ignore a stale queued close event from a prior cleanup when the dialog has already reopened.
+      if (dialog.open) return;
+      handleCloseRef.current();
+    };
+
+    // Light-dismiss fallback for browsers without native <dialog closedby="any"> (e.g. Safari).
+    const supportsClosedBy = typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
+    let pressedOutside = false;
+    const handlePointerDown = (event: PointerEvent) => {
+      pressedOutside = isPointerOutsideDialog(event, dialog);
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      if (pressedOutside && isPointerOutsideDialog(event, dialog)) {
+        if (typeof dialog.close === "function") dialog.close();
+        else handleCloseRef.current();
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener("close", handleNativeClose);
+    if (!supportsClosedBy) {
+      dialog.addEventListener("pointerdown", handlePointerDown);
+      dialog.addEventListener("pointerup", handlePointerUp);
+    }
+
+    return () => {
+      dialog.removeEventListener("close", handleNativeClose);
+      if (!supportsClosedBy) {
+        dialog.removeEventListener("pointerdown", handlePointerDown);
+        dialog.removeEventListener("pointerup", handlePointerUp);
+      }
+      if (dialog.open && typeof dialog.close === "function") {
+        dialog.close();
+      }
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -343,7 +419,7 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
       const captchaToken = await executeCaptcha("help_request");
       const response = await fetch("/api/medical-help-requests", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [REQUEST_LANG_HEADER]: lang },
         body: JSON.stringify({
           name: name.trim() || "Anonim",
           phone: cleanedPhone,
@@ -360,8 +436,8 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
       }
       trackEvent("mediator_request_sent");
       setSubmitted(true);
-    } catch {
-      setErrorMessage(t.sendError);
+    } catch (error) {
+      setErrorMessage(captchaErrorMessage(error, t.sendError));
     } finally {
       setIsSubmitting(false);
     }
@@ -372,34 +448,47 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
 
   return (
     <div className={className}>
-      <Button
-        ref={triggerRef}
-        type="button"
-        variant="outline"
-        size="lg"
-        data-mediator-trigger
-        onClick={() => setIsOpen(true)}
-        className="w-full border-amber-care text-amber-care hover:border-amber-care hover:bg-amber-care-soft/40 sm:w-auto sm:px-5"
-      >
-        <HandHelpingIcon className="h-4 w-4 shrink-0" />
-        <span className="min-w-0 truncate">{t.trigger}</span>
-      </Button>
+      {!hideTrigger && (
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant={triggerVariant}
+          size={triggerSize}
+          data-mediator-trigger
+          onClick={() => setOpen(true)}
+          className={cn(
+            "w-full sm:w-auto sm:px-5",
+            triggerVariant === "outline" &&
+              "border-amber-care text-amber-care hover:border-amber-care hover:bg-amber-care-soft/40",
+          )}
+        >
+          <HandHelpingIcon className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 truncate">{triggerLabel ?? t.trigger}</span>
+        </Button>
+      )}
 
-      {/* Portal: the triage step wrapper animates transform, which would trap a fixed overlay inside the card. */}
+      {/* Native top-layer <dialog> portaled to document.body so sticky headers or animated cards never clip it. */}
       {isOpen &&
+        typeof document !== "undefined" &&
         createPortal(
-          <div className="scrim-in fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+          <dialog
+            ref={dialogRef}
+            aria-modal="true"
+            aria-labelledby={`${ids}-title`}
+            data-mediator-modal=""
+            className={cn(styles.dialog, styles.dialogWide)}
+            {...({ closedby: "any" } as Record<string, string>)}
+          >
             <div
-              ref={dialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`${ids}-title`}
-              className="dialog-in relative max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-card p-6 shadow-xl sm:rounded-2xl sm:p-7"
+              className={cn(
+                styles.panel,
+                "relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-foreground shadow-xl sm:max-h-[85dvh] sm:rounded-2xl sm:p-7",
+              )}
             >
               <button
                 type="button"
                 onClick={handleClose}
-                className="press-row absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="press-row absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                 aria-label={t.close}
               >
                 <XIcon className="h-5 w-5" />
@@ -542,38 +631,38 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
                     </div>
 
                     <div>
-                    <label className="flex min-h-11 items-start gap-2.5 text-body text-foreground">
-                      <input
-                        id={`${ids}-consent`}
-                        type="checkbox"
-                        required
-                        checked={consent}
-                        onChange={(e) => {
-                          setConsent(e.target.checked);
-                          if (errors.consent) setErrors((prev) => ({ ...prev, consent: undefined }));
-                        }}
-                        aria-invalid={Boolean(errors.consent)}
-                        aria-describedby={errors.consent ? `${ids}-consent-error` : undefined}
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-sapphire)]"
-                      />
-                      <span>
-                        {t.consent}{" "}
-                        <a
-                          href={withLangPrefix("/privacy", lang)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-sapphire underline underline-offset-2 dark:text-sapphire-border"
-                        >
-                          {t.privacyLink}
-                        </a>
-                        .
-                      </span>
-                    </label>
-                    {errors.consent ? (
-                      <p id={`${ids}-consent-error`} role="alert" className={fieldErrorClass}>
-                        {errors.consent}
-                      </p>
-                    ) : null}
+                      <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-body text-foreground">
+                        <input
+                          id={`${ids}-consent`}
+                          type="checkbox"
+                          required
+                          checked={consent}
+                          onChange={(e) => {
+                            setConsent(e.target.checked);
+                            if (errors.consent) setErrors((prev) => ({ ...prev, consent: undefined }));
+                          }}
+                          aria-invalid={Boolean(errors.consent)}
+                          aria-describedby={errors.consent ? `${ids}-consent-error` : undefined}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-sapphire)]"
+                        />
+                        <span>
+                          {t.consent}{" "}
+                          <a
+                            href={withLangPrefix("/privacy", lang)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-sapphire underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sapphire-border"
+                          >
+                            {t.privacyLink}
+                          </a>
+                          .
+                        </span>
+                      </label>
+                      {errors.consent ? (
+                        <p id={`${ids}-consent-error`} role="alert" className={fieldErrorClass}>
+                          {errors.consent}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -609,20 +698,28 @@ export function MediatorRequestModal({ defaultScenario, className = "" }: Mediat
                     {t.successTitle}
                   </h2>
                   <p className="mt-2 max-w-sm text-body text-muted-foreground">{t.successMessage}</p>
-                  <Button
-                    ref={closeRef}
-                    type="button"
-                    variant="action"
-                    size="lg"
-                    onClick={handleClose}
-                    className="mt-6"
-                  >
-                    {t.close}
-                  </Button>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                    <Button
+                      ref={closeRef}
+                      type="button"
+                      variant="action"
+                      size="lg"
+                      onClick={handleClose}
+                    >
+                      {t.close}
+                    </Button>
+                    <Button
+                      href={withLangPrefix("/mediatori", lang)}
+                      variant="outline"
+                      size="lg"
+                    >
+                      {t.mediatorsLink}
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
-          </div>,
+          </dialog>,
           document.body,
         )}
     </div>

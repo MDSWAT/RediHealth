@@ -2,7 +2,8 @@
 
 import { readPublicOrigin, SERVER_PUBLIC_ORIGIN } from "@/components/health-check/public-origin";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useSyncExternalStore, type CSSProperties } from "react";
+import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
 import {
   dangerPanel,
   softPanel,
@@ -25,7 +26,17 @@ import { withLangPrefix } from "@/lib/i18n/routing";
 import type { Lang } from "@/lib/i18n/translations";
 import { getLocalizedSubRegion } from "./anatomy-3d-data";
 import { COPY } from "./health-check-copy";
-import { getCareLevel, isAcuteSurgicalOrEmergency } from "./triage-clinical-rules";
+import {
+  evaluatePersonalizedUrgency,
+  findSymptomAcrossAreas,
+  getAreaFromSymptomId,
+  isAcuteSurgicalOrEmergency,
+} from "./triage-clinical-rules";
+import {
+  HEALTH_PROFILE_COPY,
+  formatHealthProfileSummary,
+  hasPersonalHealthProfile,
+} from "@/lib/health-profile";
 import {
   buildFallbackTriageNoteUrl,
   buildTriageNoteUrl,
@@ -111,6 +122,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
   const searchParams = useSearchParams();
   const { lang: contextLang } = useLanguage();
   const activeLang: Lang = propLang || contextLang || "ro";
+  const [dialerOpen, setDialerOpen] = useState(false);
 
   const queryString = searchParams.toString();
   const searchStr = queryString ? `?${queryString}` : initialSearch;
@@ -152,15 +164,10 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       d: ReturnType<typeof getHealthCheckTranslations>,
       part: CheckAreaId,
     ): string => (isBodyPartId(part) ? d.bodyParts[part].title : d.mentalArea.title);
-    const getAreaSymptoms = (
-      d: ReturnType<typeof getHealthCheckTranslations>,
-      part: CheckAreaId,
-    ): SymptomChoice[] => (isBodyPartId(part) ? (d.symptoms[part] ?? []) : (d.mentalSymptoms ?? []));
 
-    const regionSymptoms = getAreaSymptoms(dict, parsed.part);
-    const selectedSymptom = regionSymptoms.find((s) => s.id === parsed.symptomId) ?? null;
+    const selectedSymptom = findSymptomAcrossAreas(dict, parsed.symptomId);
     const extraSymptoms = parsed.extraSymptomIds
-      .map((id) => regionSymptoms.find((s) => s.id === id) ?? null)
+      .map((id) => findSymptomAcrossAreas(dict, id))
       .filter((s): s is SymptomChoice => Boolean(s));
     const allSymptoms = [selectedSymptom, ...extraSymptoms].filter(
       (s): s is SymptomChoice => Boolean(s),
@@ -168,18 +175,32 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
 
     const redFlagNoticed = allSymptoms.some((s) => isAcuteSurgicalOrEmergency(s));
     const urgentSymptom = allSymptoms.find((s) => isAcuteSurgicalOrEmergency(s)) ?? null;
-    const careLevel =
+    const urgencyEval =
       !redFlagNoticed && parsed.severity && parsed.duration
-        ? getCareLevel(
+        ? evaluatePersonalizedUrgency(
             parsed.severity,
             parsed.duration,
             allSymptoms.map((s) => s.id),
             parsed.forWhom,
+            parsed.healthProfile,
           )
         : null;
+    const careLevel = urgencyEval?.level ?? null;
 
-    const areaTitle = getAreaTitle(dict, parsed.part);
-    const bodyArea = `${areaTitle}${parsed.forWhom === "child" ? ` — ${c.childRow}` : ""}`;
+    const distinctAreaIds = Array.from(
+      new Set<CheckAreaId>([
+        parsed.part,
+        ...allSymptoms
+          .map((s) => getAreaFromSymptomId(s.id))
+          .filter((area): area is CheckAreaId => Boolean(area)),
+      ]),
+    );
+    const areaTitle = distinctAreaIds.map((area) => getAreaTitle(dict, area)).join(", ");
+    const bodyArea = `${areaTitle}${parsed.forWhom === "child" ? `, ${c.childRow}` : ""}`;
+    const healthContext =
+      parsed.healthProfile && hasPersonalHealthProfile(parsed.healthProfile)
+        ? formatHealthProfileSummary(parsed.healthProfile, activeLang)
+        : undefined;
     const subData = parsed.subRegion ? getLocalizedSubRegion(parsed.subRegion, activeLang) : null;
     const anatomicalStructure = subData
       ? `${subData.label}${
@@ -235,11 +256,11 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       d: ReturnType<typeof getHealthCheckTranslations>,
       recLabel: string,
       childLabel: string,
+      noteLang: Lang,
     ): string[] {
       const notes: string[] = [];
-      const partSymptoms = getAreaSymptoms(d, parsed!.part);
       const localizedUrgent = urgentSymptom
-        ? partSymptoms.find((x) => x.id === urgentSymptom.id) ?? null
+        ? findSymptomAcrossAreas(d, urgentSymptom.id)
         : null;
       if (redFlagNoticed) {
         notes.push(`${recLabel}: ${d.ui.emergency.title}`);
@@ -252,25 +273,40 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       if (parsed!.forWhom === "child") {
         notes.push(childLabel);
       }
+      if (urgencyEval?.reasons.length) {
+        const profileCopy = HEALTH_PROFILE_COPY[noteLang] ?? HEALTH_PROFILE_COPY.ro;
+        for (const reason of urgencyEval.reasons) {
+          notes.push(profileCopy.urgencyReasons[reason]);
+        }
+      }
       return notes;
     }
 
-    const doctorNotes = buildNotes(dict, c.recommendationGiven, c.childRow);
+    const doctorNotes = buildNotes(dict, c.recommendationGiven, c.childRow, activeLang);
 
     const romanian: { rows: SummaryRow[]; notes: string[] } | undefined =
       activeLang === "ro"
         ? undefined
         : (() => {
-            const roPartSymptoms = getAreaSymptoms(roDict, parsed.part);
             const roAllSymptoms = [parsed.symptomId, ...parsed.extraSymptomIds]
-              .map((id) => roPartSymptoms.find((x) => x.id === id) ?? null)
+              .map((id) => findSymptomAcrossAreas(roDict, id))
               .filter((s): s is SymptomChoice => Boolean(s));
             const roSubData = parsed.subRegion
               ? getLocalizedSubRegion(parsed.subRegion, "ro")
               : null;
+            const roHealthContext =
+              parsed.healthProfile && hasPersonalHealthProfile(parsed.healthProfile)
+                ? formatHealthProfileSummary(parsed.healthProfile, "ro")
+                : undefined;
             const roRows: SummaryRow[] = [
+              ...(roHealthContext
+                ? [{ label: HEALTH_PROFILE_COPY.ro.summaryRowLabel, value: roHealthContext }]
+                : []),
               ...(parsed.forWhom === "child" ? [{ label: "Pentru", value: COPY.ro.childRow }] : []),
-              { label: roDict.ui.areaLabel, value: getAreaTitle(roDict, parsed.part) },
+              {
+                label: roDict.ui.areaLabel,
+                value: distinctAreaIds.map((area) => getAreaTitle(roDict, area)).join(", "),
+              },
               ...(roSubData
                 ? [
                     {
@@ -301,7 +337,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
             ];
             return {
               rows: roRows,
-              notes: buildNotes(roDict, COPY.ro.recommendationGiven, COPY.ro.childRow),
+              notes: buildNotes(roDict, COPY.ro.recommendationGiven, COPY.ro.childRow, "ro"),
             };
           })();
 
@@ -315,6 +351,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       duration: parsed.duration,
       forWhom: parsed.forWhom,
       bodyProfile: parsed.bodyProfile,
+      healthProfile: parsed.healthProfile,
     };
 
     const reproduceUrl = buildTriageReproductionUrl(originUrl, activeLang, permalinkState);
@@ -325,6 +362,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
 
     return {
       bodyArea,
+      healthContext,
       anatomicalStructure,
       painLocation: isBodyPartId(parsed.part)
         ? {
@@ -371,17 +409,16 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       <Container className="max-w-3xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-0.5 print:hidden">
           <Logo href={withLangPrefix("/", activeLang)} label={chrome.homeLink} />
-          <span className="text-body font-medium text-muted-foreground">{noteCopy.eyebrow}</span>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
           {structuredProps ? (
             <>
               <header className="list-in border-b border-border pb-4">
-                <p className="text-body font-semibold text-sapphire">
+                <h1 className={stepHeading}>{tSummary.patientSummary}</h1>
+                <p className="mt-1 text-body font-medium text-muted-foreground">
                   {tSummary.screenFor}
                 </p>
-                <h1 className={`mt-1 ${stepHeading}`}>{tSummary.patientSummary}</h1>
               </header>
 
               {structuredProps.redFlagNoticed ? (
@@ -402,9 +439,10 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
                     </div>
                   </div>
                   <Button
-                    href="tel:112"
+                    type="button"
                     variant="primary"
                     size="lg"
+                    onClick={() => setDialerOpen(true)}
                     className="mt-4 w-full sm:w-auto print:hidden"
                   >
                     <PhoneIcon className="h-4 w-4 shrink-0" />
@@ -454,6 +492,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
                 romanianNoteUrl={structuredProps.romanianNoteUrl}
                 doctorNotes={structuredProps.doctorNotes}
                 doctorSymptom={structuredProps.doctorSymptom}
+                healthContext={structuredProps.healthContext}
                 romanian={structuredProps.romanian}
                 lang={activeLang}
               />
@@ -476,10 +515,10 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
           ) : fallback ? (
             <>
               <header className="list-in border-b border-border pb-4">
-                <p className="text-body font-semibold text-sapphire">
+                <h1 className={stepHeading}>{tSummary.patientSummary}</h1>
+                <p className="mt-1 text-body font-medium text-muted-foreground">
                   {tSummary.screenFor}
                 </p>
-                <h1 className={`mt-1 ${stepHeading}`}>{tSummary.patientSummary}</h1>
               </header>
 
               {fallback.redFlagNoticed ? (
@@ -495,9 +534,10 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
                     </div>
                   </div>
                   <Button
-                    href="tel:112"
+                    type="button"
                     variant="primary"
                     size="lg"
+                    onClick={() => setDialerOpen(true)}
                     className="mt-4 w-full sm:w-auto print:hidden"
                   >
                     <PhoneIcon className="h-4 w-4 shrink-0" />
@@ -563,6 +603,7 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
           )}
         </div>
       </Container>
+      <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} />
     </main>
   );
 }

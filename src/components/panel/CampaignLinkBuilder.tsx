@@ -34,7 +34,7 @@ const PRIMARY_BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--color-sapphire)] bg-[var(--color-sapphire)] px-4 text-sm font-semibold text-white transition-colors duration-(--dur-fast) hover:bg-[#28476f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-sapphire)] dark:focus-visible:outline-[#bad7fa] disabled:cursor-not-allowed disabled:border-[var(--color-border-control)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)] dark:disabled:border-[#62768c]";
 
 const INPUT_CLASS =
-  "mt-1.5 min-h-11 w-full rounded-lg border border-[var(--color-border-control)] bg-[var(--panel-surface)] px-3 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:border-[var(--color-sapphire)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-sapphire)] dark:border-[#62768c] dark:focus-visible:border-[#bad7fa] dark:focus-visible:outline-[#bad7fa]";
+  "mt-1.5 min-h-11 w-full rounded-lg border border-[var(--color-border-control)] bg-[var(--panel-surface)] px-3 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:border-[var(--color-sapphire)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-sapphire)] sm:text-sm dark:border-[#62768c] dark:focus-visible:border-[#bad7fa] dark:focus-visible:outline-[#bad7fa]";
 
 export function CampaignLinkBuilder({ t, lang, onSave }: CampaignLinkBuilderProps) {
   const [campaignInput, setCampaignInput] = useState("");

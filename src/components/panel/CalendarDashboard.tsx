@@ -25,7 +25,7 @@ const primaryBtn =
   "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-sapphire bg-sapphire px-4 py-2 text-sm font-medium text-white transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] hover:bg-[#28476f] active:bg-[#101a33] disabled:cursor-default disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire dark:focus-visible:outline-[#bad7fa]";
 
 const fieldInput =
-  "min-h-11 rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]";
+  "min-h-11 rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:text-sm dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]";
 
 export function CalendarDashboard({
   initialPatients,
@@ -113,7 +113,7 @@ export function CalendarDashboard({
       while (more) {
         const response = await fetch(`/api/patients?limit=100&page=${page}`);
         if (!response.ok) throw new Error();
-        const data = await response.json();
+        const data = (await response.json().catch(() => ({}))) as { patients?: unknown };
         const batch = normalizePatientsFromApi(data.patients);
         collected.push(...batch);
         more = batch.length === 100;
@@ -185,7 +185,7 @@ export function CalendarDashboard({
           followupId: event.followup.id,
         }),
       });
-      const data = (await response.json()) as {
+      const data = (await response.json().catch(() => ({}))) as {
         error?: string;
         followup?: FollowupItem;
         email_sent?: boolean;
@@ -457,8 +457,8 @@ export function CalendarDashboard({
                           >
                             <h2 className="border-b border-[var(--panel-line)] bg-[var(--panel-subtle)] px-3 py-2 text-xs font-semibold tabular-nums text-[var(--panel-muted)]">
                               {date < today && (
-                                <span className="mr-2 font-semibold text-[#9a4d0b] dark:text-[#f5c58e]">
-                                  {t.overdue} —
+                                <span className="mr-1.5 font-semibold text-[#9a4d0b] dark:text-[#f5c58e]">
+                                  {t.overdue}:
                                 </span>
                               )}
                               {dayLabel(date, locale, t.today, t.yesterday)}

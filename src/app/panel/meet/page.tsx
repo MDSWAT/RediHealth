@@ -33,11 +33,11 @@ export default async function MeetPage() {
   const userEmail = session.user.email || "staff account";
   const workerContext = await getUserWorkerContext(userEmail);
 
-  if (!workerContext.workerId) {
-    redirect(await withRequestLangPrefix("/panel"));
+  if (!workerContext.workerId && !workerContext.lookupFailed) {
+    redirect(await withRequestLangPrefix("/sign-in"));
   }
 
-  let databaseAvailable = isCountryConfigured(workerContext.country);
+  let databaseAvailable = isCountryConfigured(workerContext.country) && !workerContext.lookupFailed;
   let pendingRequestsCount = 0;
   let assignedPatients: PatientItem[] = [];
   let meetings: {

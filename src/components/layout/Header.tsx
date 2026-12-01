@@ -5,13 +5,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getSession } from "next-auth/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/ui/Logo";
 import {
   AiAssistantIcon,
-  ChevronRightIcon,
+  ChevronDownIcon,
   CloseIcon,
   DownloadIcon,
   HomeIcon,
@@ -32,12 +32,12 @@ import {
 import { ComfortMenu } from "@/components/layout/ComfortMenu";
 import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import {
-  NAV_FULL_NAME_ON_WIDE,
   NAV_LINK_ICONS,
   NAV_SHORT_LABELS,
   type NavLinkHref,
 } from "@/components/layout/nav-links";
 import {
+  CAPSULE_PANEL,
   capsuleCloseItem,
   capsuleDivider,
   capsuleItem,
@@ -72,17 +72,26 @@ const DRAWER_FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:focus-visible:ring-paper";
 const DRAWER_ROW_MOTION =
   "press-row transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none";
-const DRAWER_CARD =
-  "border border-border/90 bg-card shadow-[0_1px_2px_rgb(15_23_42/0.04),0_4px_12px_-6px_rgb(29_53_87/0.09)] dark:border-white/12 dark:bg-ink-900 dark:shadow-none";
+
+type NavDestination = {
+  label: string;
+  href: NavLinkHref;
+  subtext: string;
+};
 
 /**
- * Site header: six clear, non-overlapping destinations in both the desktop bar and
- * the mobile drawer primary list, plus compact utility actions inside the capsule.
+ * Site header: four calm primary destinations on desktop plus a progressive-disclosure
+ * "More tools" menu holding secondary care tools, paired with a four-control utility capsule
+ * (Search, Accessibility, Language, Account) and a hairline-organized mobile drawer.
  */
 export function Header({ emergencyDismissed = false }: { emergencyDismissed?: boolean } = {}) {
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const toolsMenuRef = useRef<HTMLLIElement>(null);
+  const toolsButtonRef = useRef<HTMLButtonElement>(null);
+  const toolsPanelId = useId();
+  const mobileMorePanelId = useId();
   const { trackRef: glideTrackRef, plateRef: glidePlateRef } = useCapsuleGlide<HTMLDivElement>();
 
   useEffect(() => {
@@ -109,8 +118,8 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
   }, []);
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openDrawerSection, setOpenDrawerSection] = useState<"language" | "comfort" | null>(null);
-  const [openHeaderMenu, setOpenHeaderMenu] = useState<"comfort" | "language" | null>(null);
+  const [openDrawerSection, setOpenDrawerSection] = useState<"language" | "more" | "comfort" | null>(null);
+  const [openHeaderMenu, setOpenHeaderMenu] = useState<"tools" | "comfort" | "language" | null>(null);
   const [drawerHeight, setDrawerHeight] = useState<number | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [dialerOpen, setDialerOpen] = useState(false);
@@ -140,6 +149,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
   // blurred bar on scroll, on inner pages, or while the white mobile drawer is open.
   const isTransparent = currentPath === "/" && !scrolled && !mobileOpen;
   const onDarkBar = isTransparent;
+  const toolsOpen = openHeaderMenu === "tools";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -149,6 +159,27 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, [currentPath]);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!toolsMenuRef.current?.contains(event.target as Node)) {
+        setOpenHeaderMenu((prev) => (prev === "tools" ? null : prev));
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenHeaderMenu((prev) => (prev === "tools" ? null : prev));
+        toolsButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [toolsOpen]);
 
   useEffect(() => {
     if (typeof document === "undefined" || !document.cookie.includes("session-token")) {
@@ -243,12 +274,46 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
     menuButtonRef.current?.focus();
   };
 
-  const primaryLinks: { label: string; href: NavLinkHref; subtext: string }[] = [
-    { label: tHeader.navAfla, href: "/health-information", subtext: tHeader.navAflaSub },
+  const handleToolsBlur = (event: FocusEvent<HTMLLIElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && !event.currentTarget.contains(next)) {
+      setOpenHeaderMenu((prev) => (prev === "tools" ? null : prev));
+    }
+  };
+
+  const shortLabels = NAV_SHORT_LABELS[lang] ?? NAV_SHORT_LABELS.ro;
+
+  // Desktop primary bar: 4 everyday care destinations.
+  const desktopPrimaryLinks: NavDestination[] = [
     { label: tHeader.navSymptoms, href: "/health-check", subtext: tHeader.navSymptomsSub },
-    { label: tHeader.navMedicine, href: "/prescription-review", subtext: tHeader.navMedicineSub },
     { label: findHelpLinks(lang).nav, href: "/find-help", subtext: findHelpLinks(lang).navDescription },
+    { label: chrome.liveDoctor, href: "/medic-online", subtext: chrome.liveDoctorSub },
+    { label: tHeader.navAfla, href: "/health-information", subtext: tHeader.navAflaSub },
+  ];
+
+  // Desktop progressive-disclosure "More tools" menu: every remaining care tool with plain description.
+  const desktopMoreLinks: NavDestination[] = [
+    { label: tHeader.navMedicine, href: "/prescription-review", subtext: tHeader.navMedicineSub },
+    ...(isOnline ? [{ label: aiCopy.navLabel, href: "/ai-assistant" as const, subtext: chrome.aiAssistantSub }] : []),
     { label: tHeader.forMediators, href: "/mediatori", subtext: tHeader.forMediatorsSub },
+    { label: chrome.doctorAndPapers, href: "/health-assistant", subtext: chrome.doctorAndPapersSub },
+    { label: tHeader.getHelp, href: "/get-help", subtext: chrome.askPersonSub },
+    { label: tHeader.navStiri, href: "/stiri", subtext: tHeader.navStiriSub },
+  ];
+
+  // Mobile drawer: Live doctor and AI assistant sit directly above, so the 4 upfront list links cover
+  // Symptoms, Find care, Learn, and Health mediator; secondary tools fold under "More tools and news".
+  const mobileCoreLinks: NavDestination[] = [
+    { label: tHeader.navSymptoms, href: "/health-check", subtext: tHeader.navSymptomsSub },
+    { label: findHelpLinks(lang).nav, href: "/find-help", subtext: findHelpLinks(lang).navDescription },
+    { label: tHeader.navAfla, href: "/health-information", subtext: tHeader.navAflaSub },
+    { label: tHeader.forMediators, href: "/mediatori", subtext: tHeader.forMediatorsSub },
+  ];
+
+  const mobileMoreLinks: NavDestination[] = [
+    { label: tHeader.navMedicine, href: "/prescription-review", subtext: tHeader.navMedicineSub },
+    { label: chrome.doctorAndPapers, href: "/health-assistant", subtext: chrome.doctorAndPapersSub },
+    { label: tHeader.getHelp, href: "/get-help", subtext: chrome.askPersonSub },
     { label: tHeader.navStiri, href: "/stiri", subtext: tHeader.navStiriSub },
   ];
 
@@ -264,13 +329,16 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
     return currentPath === href || (href !== "/" && currentPath.startsWith(`${href}/`));
   };
 
+  const isAnyDesktopMoreActive = desktopMoreLinks.some((item) => isActiveHref(item.href));
+  const isAnyMobileMoreActive = mobileMoreLinks.some((item) => isActiveHref(item.href));
+  const mobileMoreOpen = openDrawerSection === "more";
+
   const portalLink = authenticated
     ? { href: "/panel", label: tHeader.medicalPanel }
     : { href: "/contul-meu", label: tHeader.myAccount };
 
   const isPortalActive = isActiveHref(portalLink.href);
   const isHomeActive = currentPath === "/";
-  // The phone menu's Home row reuses the error page's wording, already written in all seven languages.
   const homeLabel = (errorTranslations[lang] ?? errorTranslations.ro).home;
   const containerSize = "default";
 
@@ -305,13 +373,12 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
               onClick={closeMobile}
             />
 
-            {/* Desktop destinations (lg+): six clear tabs aligned with #mobile-menu */}
+            {/* Desktop destinations (lg+): 4 calm primary links + progressive-disclosure More tools menu */}
             <nav aria-label={chrome.primaryNav} data-desktop-nav="" className="hidden min-w-0 lg:block">
-              <ul className="flex items-center gap-0.5">
-                {primaryLinks.map((link) => {
+              <ul className="flex items-center gap-0.5 xl:gap-1">
+                {desktopPrimaryLinks.map((link) => {
                   const isActive = isActiveHref(link.href);
-                  const shortLabel = (NAV_SHORT_LABELS[lang] ?? NAV_SHORT_LABELS.ro)[link.href];
-                  const wideLabel = NAV_FULL_NAME_ON_WIDE.includes(link.href) ? link.label : shortLabel;
+                  const navLabel = shortLabels[link.href];
 
                   return (
                     <li key={link.href}>
@@ -321,7 +388,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                         aria-current={isActive ? "page" : undefined}
                         title={link.label}
                         className={cn(
-                          "tab-ink relative flex min-h-11 flex-col justify-center rounded-lg px-2 py-1.5 xl:px-2.5 2xl:px-2 min-[1600px]:px-3 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2",
+                          "tab-ink relative flex min-h-11 items-center rounded-lg px-2.5 py-1.5 whitespace-nowrap text-[0.9375rem] xl:px-3 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2",
                           isTransparent
                             ? isActive
                               ? "font-semibold text-white focus-visible:ring-paper/70"
@@ -331,23 +398,99 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                               : "font-medium text-foreground/85 hover:bg-muted hover:text-foreground focus-visible:ring-ring dark:text-paper/80 dark:hover:bg-white/10 dark:hover:text-paper dark:focus-visible:ring-paper",
                         )}
                       >
-                        <span aria-hidden="true" className="whitespace-nowrap text-[0.9375rem] 2xl:hidden">
-                          {shortLabel}
-                        </span>
-                        <span aria-hidden="true" className="hidden whitespace-nowrap text-[0.9375rem] 2xl:inline">
-                          {wideLabel}
-                        </span>
-                        <span className="sr-only">
-                          {link.label} — {link.subtext}
-                        </span>
+                        <span>{navLabel}</span>
                       </Link>
                     </li>
                   );
                 })}
+
+                <li ref={toolsMenuRef} onBlur={handleToolsBlur} className="relative">
+                  <button
+                    ref={toolsButtonRef}
+                    type="button"
+                    aria-expanded={toolsOpen}
+                    aria-controls={toolsPanelId}
+                    data-active={isAnyDesktopMoreActive ? "true" : undefined}
+                    data-more-tools-trigger=""
+                    onClick={() =>
+                      setOpenHeaderMenu((prev) => (prev === "tools" ? null : "tools"))
+                    }
+                    className={cn(
+                      "tab-ink relative inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 whitespace-nowrap text-[0.9375rem] xl:px-3 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2",
+                      isTransparent
+                        ? isAnyDesktopMoreActive || toolsOpen
+                          ? "bg-white/10 font-semibold text-white focus-visible:ring-paper/70"
+                          : "font-medium text-paper/85 hover:bg-white/10 hover:text-white focus-visible:ring-paper/70"
+                        : isAnyDesktopMoreActive || toolsOpen
+                          ? "bg-muted/80 font-semibold text-rose-ink focus-visible:ring-ring dark:bg-white/10 dark:text-paper dark:focus-visible:ring-paper"
+                          : "font-medium text-foreground/85 hover:bg-muted hover:text-foreground focus-visible:ring-ring dark:text-paper/80 dark:hover:bg-white/10 dark:hover:text-paper dark:focus-visible:ring-paper",
+                    )}
+                  >
+                    <span>{chrome.moreTools}</span>
+                    <ChevronDownIcon
+                      className={cn(
+                        "h-4 w-4 shrink-0 opacity-75 transition-transform duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
+                        toolsOpen && "rotate-180",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <div
+                    id={toolsPanelId}
+                    inert={!toolsOpen}
+                    data-open={toolsOpen}
+                    style={{ "--panel-origin": "top left" } as CSSProperties}
+                    className={cn(
+                      CAPSULE_PANEL,
+                      "capsule-panel absolute left-0 top-full z-50 mt-3 w-[21rem] p-2",
+                    )}
+                  >
+                    <ul className="divide-y divide-border/60 dark:divide-white/10">
+                      {desktopMoreLinks.map((item) => {
+                        const isActive = isActiveHref(item.href);
+                        const NavIcon = NAV_LINK_ICONS[item.href];
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={withLangPrefix(item.href, lang)}
+                              aria-current={isActive ? "page" : undefined}
+                              onClick={() => setOpenHeaderMenu(null)}
+                              className={cn(
+                                "flex min-h-12 items-start gap-3 rounded-(--radius-control) px-3 py-2.5 text-left transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:focus-visible:ring-paper",
+                                isActive
+                                  ? "bg-sapphire-soft/80 text-sapphire dark:bg-white/12 dark:text-paper"
+                                  : "text-foreground hover:bg-muted/80 dark:text-paper dark:hover:bg-white/[0.07]",
+                              )}
+                            >
+                              <NavIcon
+                                className={cn(
+                                  "mt-0.5 h-4.5 w-4.5 shrink-0",
+                                  isActive
+                                    ? "text-sapphire dark:text-sapphire-border"
+                                    : "text-muted-foreground dark:text-mist",
+                                )}
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[0.9375rem] font-semibold leading-snug">
+                                  {item.label}
+                                </span>
+                                <span className="mt-0.5 block text-meta font-normal leading-snug text-muted-foreground dark:text-mist">
+                                  {item.subtext}
+                                </span>
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </li>
               </ul>
             </nav>
 
-            {/* One capsule holds every utility: no control carries a box of its own. */}
+            {/* One capsule holds the 4 utilities: Search, Accessibility, Language, Account. */}
             <div
               ref={glideTrackRef}
               className={cn(
@@ -358,23 +501,6 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
             >
               {!mobileOpen ? <CapsuleGlidePlate plateRef={glidePlateRef} onHero={onDarkBar} /> : null}
               <div className="hidden shrink-0 items-center gap-0.5 md:flex">
-                {isOnline && (
-                  <>
-                    <Link
-                      href={withLangPrefix("/ai-assistant", lang)}
-                      onClick={() => setOpenHeaderMenu(null)}
-                      aria-current={isAiAssistantActive ? "page" : undefined}
-                      aria-label={aiCopy.title}
-                      title={aiCopy.title}
-                      data-capsule-item=""
-                      className={cn(capsuleItem(onDarkBar, isAiAssistantActive), "px-3 text-[0.9375rem]")}
-                    >
-                      <AiAssistantIcon className="h-4.5 w-4.5 shrink-0 opacity-90" aria-hidden="true" />
-                      <span>{aiCopy.shortLabel}</span>
-                    </Link>
-                    <span aria-hidden="true" className={capsuleDivider(onDarkBar)} />
-                  </>
-                )}
                 <button
                   type="button"
                   onPointerEnter={preloadSmartSearch}
@@ -384,26 +510,15 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                     openSmartSearch();
                   }}
                   aria-keyshortcuts="Meta+k Control+k /"
-                  aria-label={`${searchCopy.triggerLabel} (Ctrl+K)`}
-                  title={`${searchCopy.triggerLabel} (Ctrl+K)`}
+                  aria-label={searchCopy.triggerLabel}
+                  title={searchCopy.triggerLabel}
                   data-capsule-item=""
                   data-search-trigger=""
                   data-testid="header-search-trigger"
-                  className={cn(capsuleItem(onDarkBar), "pl-3.5 pr-3 text-[0.9375rem] lg:max-xl:w-11 lg:max-xl:px-0")}
+                  className={cn(capsuleItem(onDarkBar), "pl-3.5 pr-3.5 text-[0.9375rem]")}
                 >
                   <SearchIcon className="h-4.5 w-4.5 shrink-0 opacity-85" aria-hidden="true" />
-                  <span className="lg:max-xl:hidden">{searchCopy.triggerLabel}</span>
-                  <kbd
-                    aria-hidden="true"
-                    className={cn(
-                      "hidden min-w-5 items-center justify-center rounded border px-1 py-0.5 font-sans text-meta font-medium leading-none xl:inline-flex",
-                      onDarkBar
-                        ? "border-white/20 bg-white/10 text-paper/75"
-                        : "border-ink-950/12 bg-white/80 text-foreground/65 dark:border-white/15 dark:bg-white/10 dark:text-paper/75",
-                    )}
-                  >
-                    /
-                  </kbd>
+                  <span>{searchCopy.triggerLabel}</span>
                 </button>
                 <span aria-hidden="true" className={capsuleDivider(onDarkBar)} />
                 <ComfortMenu
@@ -512,7 +627,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
           )}
         />
 
-        {/* Phone/tablet menu: full screen below the bar. */}
+        {/* Phone/tablet menu: open white canvas organized by clean hairlines. */}
         <div
           ref={mobileMenuRef}
           id="mobile-menu"
@@ -529,15 +644,13 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
               : "pointer-events-none invisible -translate-y-2 opacity-0",
           )}
         >
-          <Container className="flex min-h-full flex-col gap-1.5 pt-1.5">
-            {/* Language first: floating white bar so a reader finds their language right away. */}
+          <Container className="flex min-h-full flex-col gap-3 pt-2">
+            {/* Language first: single hairline row so a reader finds their language right away. */}
             <div
               style={{ "--i": 0 } as CSSProperties}
-              data-menu-card=""
               className={cn(
                 mobileOpen && "list-in",
-                "rounded-[0.875rem] md:hidden",
-                DRAWER_CARD,
+                "border-b border-border/80 pb-2 dark:border-white/10 md:hidden",
               )}
             >
               <LanguageSelector
@@ -551,12 +664,13 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
               />
             </div>
 
-            {/* Featured care pair: two-column sapphire video doctor and crisp white AI assistant */}
+            {/* Featured care pair: Live doctor (sapphire) and AI assistant (clean outlined surface). */}
             <div
               style={{ "--i": 1 } as CSSProperties}
+              data-drawer-care-grid=""
               className={cn(
                 mobileOpen && "list-in",
-                isOnline ? "grid grid-cols-2 gap-2" : "grid grid-cols-1 gap-2",
+                isOnline ? "grid grid-cols-1 gap-2 min-[380px]:grid-cols-2" : "grid grid-cols-1 gap-2",
               )}
             >
               <Link
@@ -564,27 +678,19 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                 aria-current={isLiveDoctorActive ? "page" : undefined}
                 onClick={closeMobile}
                 className={cn(
-                  "btn-sheen press-row group flex min-h-21 min-w-0 flex-col justify-between rounded-(--radius-surface) bg-linear-to-br from-sapphire to-sapphire-light p-3 text-white shadow-[0_6px_16px_-6px_rgb(29_53_87/0.38)] ring-1 ring-inset ring-white/12 transition-[background-color,box-shadow,filter] duration-(--dur-fast) ease-(--ease-out-calm) hover:brightness-106 motion-reduce:transition-none max-[359px]:p-2.5",
+                  "btn-sheen press-solid flex min-h-19 min-w-0 flex-col justify-between rounded-(--radius-control) bg-sapphire p-3.5 text-white transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:bg-sapphire-light motion-reduce:transition-none",
                   DRAWER_FOCUS,
                   isLiveDoctorActive && "ring-2 ring-white/50 ring-inset",
                 )}
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
-                  >
-                    <VideoIcon className="h-4.5 w-4.5" />
-                  </span>
-                  <ChevronRightIcon className="arrow-travel h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
-                </span>
-                <span className="mt-2 block min-w-0">
-                  <span className="block font-display text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-white">
+                <span className="flex items-center gap-2">
+                  <VideoIcon className="h-4.5 w-4.5 shrink-0 text-white" aria-hidden="true" />
+                  <span className="font-display text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-white">
                     {chrome.liveDoctor}
                   </span>
-                  <span className="mt-0.5 block text-[0.8125rem] leading-snug text-on-sapphire-muted [overflow-wrap:break-word] max-[359px]:text-[0.75rem]">
-                    {chrome.liveDoctorSub}
-                  </span>
+                </span>
+                <span className="mt-1.5 block text-[0.8125rem] leading-snug text-on-sapphire-muted [overflow-wrap:break-word]">
+                  {chrome.liveDoctorSub}
                 </span>
               </Link>
 
@@ -593,57 +699,40 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                   href={withLangPrefix("/ai-assistant", lang)}
                   aria-current={isAiAssistantActive ? "page" : undefined}
                   onClick={closeMobile}
-                  data-menu-card=""
                   className={cn(
-                    "press-row group flex min-h-21 min-w-0 flex-col justify-between rounded-(--radius-surface) p-3 text-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none max-[359px]:p-2.5",
-                    DRAWER_CARD,
+                    "press-row flex min-h-19 min-w-0 flex-col justify-between rounded-(--radius-control) border border-border-control/75 bg-surface-card p-3.5 text-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none dark:border-white/20 dark:bg-ink-900 dark:text-paper",
                     DRAWER_FOCUS,
                     isAiAssistantActive
-                      ? "border-sapphire-border/80 bg-sapphire-soft/90 dark:border-white/25 dark:bg-sapphire/25 dark:text-paper"
-                      : "hover:border-sapphire-border/75 hover:bg-sapphire-soft/45 dark:text-paper dark:hover:bg-white/[0.06]",
+                      ? "border-sapphire bg-sapphire-soft/90 dark:border-sapphire-border dark:bg-sapphire/25"
+                      : "hover:border-sapphire/50 hover:bg-sapphire-soft/45 dark:hover:bg-white/[0.06]",
                   )}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sapphire-soft text-sapphire dark:bg-sapphire/25 dark:text-sapphire-border"
-                    >
-                      <AiAssistantIcon className="h-4.5 w-4.5" />
-                    </span>
-                    <ChevronRightIcon
-                      className="arrow-travel h-4 w-4 shrink-0 text-muted-foreground/75 dark:text-mist/75"
+                  <span className="flex items-center gap-2">
+                    <AiAssistantIcon
+                      className="h-4.5 w-4.5 shrink-0 text-sapphire dark:text-sapphire-border"
                       aria-hidden="true"
                     />
-                  </span>
-                  <span className="mt-2 block min-w-0">
-                    <span className="block font-display text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-foreground dark:text-paper">
+                    <span className="font-display text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-foreground dark:text-paper">
                       {aiCopy.navLabel}
                     </span>
-                    <span className="mt-0.5 block text-[0.8125rem] font-normal leading-snug text-muted-foreground [overflow-wrap:break-word] max-[359px]:text-[0.75rem] dark:text-mist">
-                      {chrome.aiAssistantSub}
-                    </span>
+                  </span>
+                  <span className="mt-1.5 block text-[0.8125rem] font-normal leading-snug text-muted-foreground [overflow-wrap:break-word] dark:text-mist">
+                    {chrome.aiAssistantSub}
                   </span>
                 </Link>
               )}
             </div>
 
-            {/* 6 core destinations: single-column editorial list inside one floating white card */}
+            {/* 4 core destinations + collapsible More tools and news, structured by hairlines. */}
             <nav
               aria-label={chrome.primaryNav}
               style={{ "--i": 2 } as CSSProperties}
               className={cn(mobileOpen && "list-in")}
             >
-              <ul
-                data-menu-card=""
-                className={cn(
-                  "divide-y divide-border/75 overflow-hidden rounded-(--radius-surface) dark:divide-white/10",
-                  DRAWER_CARD,
-                )}
-              >
-                {primaryLinks.map((link) => {
+              <ul className="divide-y divide-border/75 border-y border-border/80 dark:divide-white/10 dark:border-white/10">
+                {mobileCoreLinks.map((link) => {
                   const isActive = isActiveHref(link.href);
                   const NavIcon = NAV_LINK_ICONS[link.href];
-                  const shortLabel = (NAV_SHORT_LABELS[lang] ?? NAV_SHORT_LABELS.ro)[link.href];
                   const isMediatorLink = link.href === "/mediatori";
 
                   return (
@@ -653,7 +742,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                         aria-current={isActive ? "page" : undefined}
                         onClick={closeMobile}
                         className={cn(
-                          "group flex min-h-11 w-full items-center gap-2.5 px-3 py-1",
+                          "flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-2",
                           DRAWER_ROW_MOTION,
                           DRAWER_FOCUS,
                           isActive
@@ -661,37 +750,99 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                             : "font-semibold text-foreground hover:bg-sapphire-soft/40 dark:text-paper/92 dark:hover:bg-white/[0.05]",
                         )}
                       >
-                        <span
-                          aria-hidden="true"
+                        <NavIcon
                           className={cn(
-                            "flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg transition-colors duration-(--dur-fast)",
+                            "h-4.5 w-4.5 shrink-0",
                             isMediatorLink && !isActive
-                              ? "bg-amber-care-soft text-amber-care dark:bg-amber-care/20 dark:text-amber-care-border"
+                              ? "text-amber-care dark:text-amber-care-border"
                               : isActive
-                                ? "bg-sapphire text-white dark:bg-sapphire-border dark:text-ink-950"
-                                : "bg-sapphire-soft/85 text-sapphire group-hover:bg-sapphire-soft dark:bg-white/[0.07] dark:text-sapphire-border",
+                                ? "text-sapphire dark:text-sapphire-border"
+                                : "text-sapphire/85 dark:text-sapphire-border",
                           )}
-                        >
-                          <NavIcon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1 font-display text-[0.9375rem] leading-tight tracking-[-0.015em]">
-                          {shortLabel}
-                        </span>
-                        <ChevronRightIcon
-                          className="arrow-travel h-4 w-4 shrink-0 text-muted-foreground/65 group-hover:text-sapphire dark:text-mist/65 dark:group-hover:text-paper"
                           aria-hidden="true"
                         />
+                        <span className="min-w-0 flex-1 text-body leading-snug">
+                          {link.label}
+                        </span>
                       </Link>
                     </li>
                   );
                 })}
+
+                <li>
+                  <button
+                    type="button"
+                    aria-expanded={mobileMoreOpen}
+                    aria-controls={mobileMorePanelId}
+                    onClick={() =>
+                      setOpenDrawerSection((prev) => (prev === "more" ? null : "more"))
+                    }
+                    className={cn(
+                      "flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-body font-semibold",
+                      DRAWER_ROW_MOTION,
+                      DRAWER_FOCUS,
+                      mobileMoreOpen || isAnyMobileMoreActive
+                        ? "text-sapphire dark:text-sapphire-border"
+                        : "text-foreground hover:bg-sapphire-soft/40 dark:text-paper dark:hover:bg-white/[0.05]",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 whitespace-nowrap">{chrome.moreToolsAndNews}</span>
+                    <ChevronDownIcon
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none dark:text-mist",
+                        mobileMoreOpen && "rotate-180 text-sapphire dark:text-paper",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  <div
+                    id={mobileMorePanelId}
+                    className={cn(
+                      "grid transition-[grid-template-rows,opacity] duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
+                      mobileMoreOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                    )}
+                  >
+                    <div className="overflow-hidden" inert={!mobileMoreOpen}>
+                      <ul className="space-y-0.5 pb-2 pl-2">
+                        {mobileMoreLinks.map((link) => {
+                          const isActive = isActiveHref(link.href);
+                          const NavIcon = NAV_LINK_ICONS[link.href];
+                          return (
+                            <li key={link.href}>
+                              <Link
+                                href={withLangPrefix(link.href, lang)}
+                                aria-current={isActive ? "page" : undefined}
+                                onClick={closeMobile}
+                                className={cn(
+                                  "flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[0.9375rem]",
+                                  DRAWER_ROW_MOTION,
+                                  DRAWER_FOCUS,
+                                  isActive
+                                    ? "bg-sapphire-soft/75 font-semibold text-sapphire dark:bg-sapphire/25 dark:text-sapphire-border"
+                                    : "font-medium text-foreground/90 hover:bg-sapphire-soft/40 dark:text-paper/90 dark:hover:bg-white/[0.05]",
+                                )}
+                              >
+                                <NavIcon
+                                  className="h-4 w-4 shrink-0 text-muted-foreground dark:text-mist"
+                                  aria-hidden="true"
+                                />
+                                <span className="min-w-0 flex-1 leading-snug">{link.label}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                </li>
               </ul>
             </nav>
 
-            {/* Personal and settings cluster: Home + Wellness Teal account row over Install + Accessibility */}
+            {/* Personal and settings cluster: Home + Account over Install + Accessibility */}
             <div
               style={{ "--i": 3 } as CSSProperties}
-              className={cn(mobileOpen && "list-in", "space-y-1.5 md:hidden")}
+              className={cn(mobileOpen && "list-in", "space-y-2 md:hidden")}
             >
               <div className="flex flex-wrap gap-2">
                 <Link
@@ -699,15 +850,13 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                   aria-label={homeLabel}
                   aria-current={isHomeActive ? "page" : undefined}
                   onClick={closeMobile}
-                  data-menu-card=""
                   className={cn(
-                    "flex min-h-11 flex-[1_1_7rem] items-center gap-2 rounded-[0.875rem] px-3 py-1 text-[0.9375rem]",
-                    DRAWER_CARD,
+                    "flex min-h-11 flex-[1_1_7rem] items-center justify-center gap-2 rounded-(--radius-control) border px-3 py-1.5 text-[0.9375rem]",
                     DRAWER_ROW_MOTION,
                     DRAWER_FOCUS,
                     isHomeActive
-                      ? "border-sapphire-border/80 bg-sapphire-soft/90 font-semibold text-sapphire dark:border-white/25 dark:bg-sapphire/25 dark:text-sapphire-border"
-                      : "font-semibold text-foreground hover:bg-sapphire-soft/40 dark:text-paper dark:hover:bg-white/[0.06]",
+                      ? "border-sapphire bg-sapphire-soft/90 font-semibold text-sapphire dark:border-sapphire-border dark:bg-sapphire/25 dark:text-sapphire-border"
+                      : "border-border-control/75 bg-background font-semibold text-foreground hover:bg-sapphire-soft/40 dark:border-white/20 dark:bg-ink-900 dark:text-paper dark:hover:bg-white/[0.06]",
                   )}
                 >
                   <HomeIcon
@@ -725,42 +874,27 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                   onClick={closeMobile}
                   aria-current={isPortalActive ? "page" : undefined}
                   data-mobile-account-trigger=""
-                  data-menu-card=""
                   className={cn(
-                    "group flex min-h-11 flex-[1.45_1_12rem] items-center justify-between gap-2 rounded-[0.875rem] px-3 py-1 text-[0.9375rem] font-semibold",
-                    DRAWER_CARD,
+                    "flex min-h-11 flex-[1.45_1_11rem] items-center justify-center gap-2 rounded-(--radius-control) border px-3 py-1.5 text-[0.9375rem] font-semibold",
                     DRAWER_ROW_MOTION,
                     DRAWER_FOCUS,
                     isPortalActive
-                      ? "border-wellness bg-wellness text-white shadow-2xs dark:border-wellness-border dark:bg-wellness dark:text-white"
-                      : "text-foreground hover:bg-wellness-soft/45 dark:text-paper dark:hover:bg-white/[0.06]",
+                      ? "border-wellness bg-wellness text-white dark:border-wellness-border dark:bg-wellness dark:text-white"
+                      : "border-border-control/75 bg-background text-foreground hover:bg-wellness-soft/45 dark:border-white/20 dark:bg-ink-900 dark:text-paper dark:hover:bg-white/[0.06]",
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
-                        isPortalActive
-                          ? "bg-white/18 text-white"
-                          : "bg-wellness-soft text-wellness dark:bg-wellness/25 dark:text-wellness-border",
-                      )}
-                    >
-                      <UserIcon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 whitespace-nowrap leading-snug">{portalLink.label}</span>
-                  </span>
-                  <ChevronRightIcon className="arrow-travel h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
+                  <UserIcon
+                    className={cn(
+                      "h-4.5 w-4.5 shrink-0",
+                      isPortalActive ? "text-white" : "text-wellness dark:text-wellness-border",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="whitespace-nowrap leading-snug">{portalLink.label}</span>
                 </Link>
               </div>
 
-              <div
-                data-menu-card=""
-                className={cn(
-                  "divide-y divide-border/75 overflow-hidden rounded-[0.875rem] dark:divide-white/10",
-                  DRAWER_CARD,
-                )}
-              >
+              <div className="divide-y divide-border/75 border-y border-border/80 dark:divide-white/10 dark:border-white/10">
                 <button
                   type="button"
                   disabled={!showInstallTrigger && pwa.isRefreshing}
@@ -773,7 +907,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                     }
                   }}
                   className={cn(
-                    "flex min-h-11 w-full items-center gap-2.5 px-3 py-1 text-left text-[0.9375rem] font-medium text-foreground hover:bg-sapphire-soft/40 disabled:cursor-wait disabled:opacity-75 dark:text-paper dark:hover:bg-white/[0.06]",
+                    "flex min-h-11 w-full max-w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[0.9375rem] font-medium whitespace-nowrap text-foreground hover:bg-sapphire-soft/40 disabled:cursor-wait disabled:opacity-75 dark:text-paper dark:hover:bg-white/[0.06]",
                     DRAWER_ROW_MOTION,
                     DRAWER_FOCUS,
                   )}
@@ -786,7 +920,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                   <span className="leading-snug">{pwaTriggerLabel}</span>
                 </button>
 
-                <div className="px-0.5">
+                <div>
                   <ComfortMenu
                     variant="drawer"
                     collapsible
@@ -800,7 +934,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
               </div>
             </div>
 
-            {/* Feedback and report links: quiet row directly above the sticky 112 card */}
+            {/* Feedback and report links directly above the sticky 112 bar */}
             <div
               style={{ "--i": 4 } as CSSProperties}
               className={cn(
@@ -845,32 +979,30 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
               </Link>
             </div>
 
-            {/* 112 emergency card: last in the flow and stuck to the bottom edge */}
+            {/* 112 emergency row: last in the flow and stuck cleanly to the bottom edge */}
             <div
               style={{ "--i": 5 } as CSSProperties}
               className={cn(
                 mobileOpen && "list-in",
-                "sticky bottom-0 z-10 -mx-1 bg-white/95 px-1 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-md dark:bg-ink-950/95",
+                "sticky bottom-0 z-10 -mx-1 border-t border-border/80 bg-white/95 px-1 pt-2.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-md dark:border-white/10 dark:bg-ink-950/95",
               )}
             >
-              <div
-                data-menu-card=""
-                className="flex min-h-12.5 items-center justify-between gap-2.5 rounded-(--radius-surface) border border-rose-border/80 bg-card px-3 py-1.5 shadow-[0_2px_10px_-3px_rgb(29_53_87/0.09)] dark:border-[#ff8f98]/25 dark:bg-ink-900"
-              >
+              <div className="flex min-h-12 items-center justify-between gap-2.5">
                 <p className="font-display text-[0.9375rem] font-semibold text-foreground dark:text-paper">
                   {chrome.emergencyQuestion}
                 </p>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="primary"
+                  size="md"
                   onClick={() => {
                     setOpenDrawerSection(null);
                     setMobileOpen(false);
                     setDialerOpen(true);
                   }}
-                  className="btn-sheen min-h-11 shrink-0 rounded-lg border-primary! bg-primary! px-3 py-1 text-[0.9375rem] font-semibold whitespace-nowrap text-white! shadow-[0_4px_12px_-4px_rgb(198_47_60/0.45)]! hover:border-primary-hover! hover:bg-primary-hover! dark:border-[#c62f3c]! dark:bg-[#c62f3c]! dark:text-white! dark:hover:bg-[#a8242f]! dark:focus-visible:ring-paper dark:focus-visible:ring-offset-ink-950"
+                  className="shrink-0"
                 >
-                  <PhoneIcon className="h-4 w-4" />
+                  <PhoneIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{tHeader.call112}</span>
                 </Button>
               </div>

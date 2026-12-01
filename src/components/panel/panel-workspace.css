@@ -102,7 +102,8 @@ html.dark:has([data-offline-setup="true"]) body {
   .panel-inbox-controls { display: contents; }
   .panel-request-search { flex: 1 1 100%; }
   .panel-create-patient { margin-left: 0; padding-inline: 12px; font-size: 0.8125rem; }
-  .panel-home .crm-folders { gap: 22px; }
+  .panel-home .crm-folders { flex-wrap: wrap; row-gap: 0; column-gap: 16px; overflow-x: visible; }
+  .panel-home .crm-folders button { min-height: 44px; padding: 10px 0; }
   .panel-home .crm-reader-content { padding: 20px; }
 }
 

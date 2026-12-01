@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { CheckCircleIcon, AlertCircleIcon } from "@/components/ui/icons";
+import { usePanelRuntime } from "@/components/panel/PanelRuntime";
 import { validateVitals, type VitalsTelemetryRecord } from "@/lib/types/telemetry";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translations, type Lang } from "@/lib/i18n/translations";
@@ -373,6 +373,7 @@ export function HardwareKitTelemetryPanel({
   onSaved,
 }: HardwareKitTelemetryPanelProps) {
   const { lang } = useSafeLanguage();
+  const { request } = usePanelRuntime();
   const copy = kitCopy[lang] ?? kitCopy.ro;
 
   // Biometric state values
@@ -431,7 +432,7 @@ export function HardwareKitTelemetryPanel({
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/telemetry", {
+      const response = await request("/api/telemetry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -470,13 +471,10 @@ export function HardwareKitTelemetryPanel({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-2.5 py-1 text-meta font-semibold text-foreground">
-            {copy.kitBadge}
-          </span>
-          <h2 className="mt-1.5 text-title font-bold text-foreground">
+          <h2 className="text-title font-bold text-foreground">
             {copy.title}
           </h2>
-          <p className="text-meta text-muted-foreground">
+          <p className="mt-1 text-meta text-muted-foreground">
             {copy.subtitle}
           </p>
         </div>
@@ -501,27 +499,27 @@ export function HardwareKitTelemetryPanel({
 
       {/* Critical range warnings banner (Clinical Ruby) */}
       {validation.isOutOfRange && (
-        <div className="mt-4 rounded-lg border-2 border-primary bg-primary-soft/75 p-3.5 text-foreground dark:border-ruby-300 dark:bg-primary/15 dark:text-paper">
-          <div className="flex items-start gap-2.5">
-            <AlertCircleIcon className="h-5 w-5 shrink-0 text-primary dark:text-ruby-300 mt-0.5" />
-            <div className="text-meta">
-              <p className="font-bold">
-                {validation.criticalAlert ? localizeVitalsMessage(validation.criticalAlert, lang) : copy.outOfRange}
-              </p>
-              <ul className="mt-1 list-disc pl-4 space-y-0.5">
-                {validation.warnings.map((w, idx) => (
-                  <li key={idx}>{localizeVitalsMessage(w, lang)}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border-2 border-primary bg-primary-soft/75 p-3.5 text-meta text-foreground dark:border-ruby-300 dark:bg-primary/15 dark:text-paper"
+        >
+          <p className="font-bold">
+            {validation.criticalAlert ? localizeVitalsMessage(validation.criticalAlert, lang) : copy.outOfRange}
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {validation.warnings.map((w, idx) => (
+              <li key={idx}>{localizeVitalsMessage(w, lang)}</li>
+            ))}
+          </ul>
         </div>
       )}
 
       {successMessage && (
-        <div className="mt-4 rounded-lg bg-sapphire-soft border border-sapphire-border/40 p-3 text-meta text-sapphire font-medium flex items-center gap-2">
-          <CheckCircleIcon className="h-4 w-4 shrink-0" />
-          <span>{successMessage}</span>
+        <div
+          role="status"
+          className="mt-4 rounded-lg border border-sapphire-border/40 bg-sapphire-soft p-3 text-meta font-medium text-sapphire"
+        >
+          {successMessage}
         </div>
       )}
 

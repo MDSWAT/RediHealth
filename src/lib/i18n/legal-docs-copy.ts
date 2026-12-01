@@ -169,7 +169,7 @@ export function getTermsDoc(lang: Lang): TermsDoc {
         title: "Medicul online și programările",
         items: [
           "Medicii sunt voluntari și au drept de practică.",
-          "Medicul de gardă răspunde zilnic între 08:00 și 20:00. Poți cere și un apel programat.",
+          "Medicul de gardă este disponibil non-stop, 24/7. Poți cere și un apel programat.",
           "Apelul are loc prin Jitsi, direct în browser, fără să instalezi altă aplicație.",
           `Folosește doar linkurile primite de la RediHealth de pe domeniul oficial ${domain}.`,
           "Medicul îți poate oferi sfaturi și pașii următori în scris. Dacă apelul se întrerupe, intră din nou pe același link sau cere o nouă programare.",
@@ -291,7 +291,7 @@ export function getTermsDoc(lang: Lang): TermsDoc {
         title: "Online doctor and appointments",
         items: [
           "Volunteer doctors are licensed medical practitioners.",
-          "The on-call doctor responds daily between 08:00 and 20:00, and scheduled calls are also available.",
+          "The on-call doctor is available 24/7, and scheduled calls are also available around the clock.",
           "Calls take place via Jitsi in your browser with no extra app required.",
           `Use only official RediHealth links from the ${domain} domain.`,
           "The doctor can share written advice and next steps. If a call drops, rejoin via the same link or book another slot.",

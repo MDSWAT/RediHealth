@@ -20,7 +20,6 @@ import { captchaErrorMessage, useRecaptcha } from "@/components/security/Recaptc
 import { Button } from "@/components/ui/Button";
 import {
   ArrowLeftIcon,
-  CheckIcon,
   CloseIcon,
   MessageDotsIcon,
 } from "@/components/ui/icons";
@@ -43,29 +42,16 @@ import {
 import {
   applyFeedbackDismissal,
   defaultFeedbackSchedule,
-  evaluateSmartFeedbackPrompt,
-  FEEDBACK_PAGE_SETTLE_GRACE_MS,
   FEEDBACK_VISIT_RESET_IDLE_MS,
-  isSmartFeedbackAllowedPath,
   type FeedbackPromptVariant,
   type StoredFeedbackSchedule,
 } from "@/components/layout/feedback-schedule";
-
-/** Heartbeat interval while the tab is visible (1s precision for 30s initial + 2m follow-up triggers). */
-const HEARTBEAT_INTERVAL_MS = 1_000;
 
 const SCHEDULE_STORAGE_KEY = "redihealth:feedback-schedule:v3";
 const DRAFT_SESSION_KEY = "redihealth:feedback-draft:v2";
 /** Closing the side tab is remembered on this device for 30 days (the value is the time it may return). */
 const EDGE_DISMISSED_KEY = "redihealth:feedback-edge-dismissed:v2";
 const EDGE_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
-/**
- * The invite card waits while any of these is on screen, so two floating prompts never stack:
- * dialogs, a page's bottom action bar, the audio player, the open phone menu, and other floating
- * prompts that mark themselves with `data-floating-prompt` (the install and update cards).
- */
-const INVITE_BLOCKERS =
-  'dialog[open], [data-bottom-bar], .hh-dialog, [data-audio-player-open="true"], #mobile-menu:not([inert]), [data-floating-prompt]';
 import {
   consumePendingFeedbackOpen,
   OPEN_FEEDBACK_EVENT,
@@ -189,19 +175,6 @@ function errorForResponse(status: number, code: string | undefined, t: FeedbackW
   return t.errorGeneric;
 }
 
-function isUserTypingInDocument(): boolean {
-  const active = document.activeElement;
-  if (!active || !(active instanceof HTMLElement)) return false;
-  const tag = active.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (active.isContentEditable || active.getAttribute("contenteditable") === "true") {
-    return true;
-  }
-  return Boolean(active.closest('[contenteditable="true"]'));
-}
-
 function SubmittingSpinner() {
   return (
     <svg
@@ -257,10 +230,6 @@ export function FeedbackWidget() {
   const bodyScrollerRef = useRef<HTMLDivElement>(null);
   const ratingsRef = useRef<RatingsState>(INITIAL_RATINGS);
   const questionRefs = useRef<Partial<Record<RatingKey, HTMLFieldSetElement | null>>>({});
-  const pageMountedAtRef = useRef<number>(0);
-  const lastScrollAtRef = useRef<number>(0);
-  const pauseRecheckTimerRef = useRef<number | null>(null);
-  const trackedPromptAppearanceRef = useRef<string | null>(null);
 
   const titleId = useId();
   const subtitleId = useId();
@@ -297,7 +266,6 @@ export function FeedbackWidget() {
 
   // Hydrate any unfinished in-session draft and edge-tab dismissal state
   useEffect(() => {
-    pageMountedAtRef.current = Date.now();
     queueMicrotask(() => {
       try {
         const hiddenUntil = Number(window.localStorage.getItem(EDGE_DISMISSED_KEY));
@@ -330,11 +298,6 @@ export function FeedbackWidget() {
       }
     };
   }, []);
-
-  // Reset settle grace on route navigation
-  useEffect(() => {
-    pageMountedAtRef.current = Date.now();
-  }, [pathname, barePath]);
 
   // Persist in-session draft automatically until submitted
   useEffect(() => {
@@ -380,7 +343,6 @@ export function FeedbackWidget() {
     (recordDismissalEvent = true) => {
       setError(null);
       setHighlightMissing(false);
-      trackedPromptAppearanceRef.current = null;
       const now = Date.now();
       const current = readSchedule(now);
       writeSchedule(applyFeedbackDismissal(current, now));
@@ -547,92 +509,8 @@ export function FeedbackWidget() {
     return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, handleCustomOpen);
   }, [openModal]);
 
-  // Smart active browsing timer for the existing feedback form modal:
-  // - 30s on the platform -> opens the current 5-question form with a friendly initial lead
-  // - If discarded once -> re-opens after 2 more minutes with a different, warmer lead (5 questions visible)
-  // - If discarded again -> backs off to 24h / 7d
-  // - Pause-aware: never interrupts active typing or scrolling; waits until the user pauses.
-  useEffect(() => {
-    if (modalOpen || submitted || isConsultationOrPortal) {
-      return;
-    }
-
-    let lastTick = Date.now();
-
-    const clearPauseRecheck = () => {
-      if (pauseRecheckTimerRef.current !== null) {
-        window.clearTimeout(pauseRecheckTimerRef.current);
-        pauseRecheckTimerRef.current = null;
-      }
-    };
-
-    const handleScroll = () => {
-      lastScrollAtRef.current = Date.now();
-    };
-
-    const evaluateAndTick = () => {
-      const now = Date.now();
-      const delta =
-        document.visibilityState === "visible"
-          ? Math.min(Math.max(0, now - lastTick), HEARTBEAT_INTERVAL_MS * 2)
-          : 0;
-      lastTick = now;
-
-      const schedule = readSchedule(now);
-      if (schedule.submitted) {
-        clearPauseRecheck();
-        return;
-      }
-
-      const nextSchedule: StoredFeedbackSchedule = {
-        ...schedule,
-        activeMs: schedule.activeMs + delta,
-        lastSeenAt: now,
-      };
-      writeSchedule(nextSchedule);
-
-      if (document.visibilityState !== "visible") return;
-
-      const decision = evaluateSmartFeedbackPrompt(nextSchedule, now, {
-        allowedPath: isSmartFeedbackAllowedPath(barePath),
-        pageSettled: now - pageMountedAtRef.current >= FEEDBACK_PAGE_SETTLE_GRACE_MS,
-        blockedByUi: Boolean(document.querySelector(INVITE_BLOCKERS)),
-        userInteracting: isUserTypingInDocument(),
-        lastScrollAt: lastScrollAtRef.current,
-      });
-
-      if (!decision.shouldOpen) {
-        if (decision.reason === "user_interacting" && decision.nextCheckMs !== null) {
-          clearPauseRecheck();
-          pauseRecheckTimerRef.current = window.setTimeout(() => {
-            pauseRecheckTimerRef.current = null;
-            evaluateAndTick();
-          }, decision.nextCheckMs + 50);
-        }
-        return;
-      }
-
-      clearPauseRecheck();
-      openModal(decision.variant);
-
-      const appearanceKey = `${decision.variant}:${nextSchedule.dismissCount}`;
-      if (trackedPromptAppearanceRef.current !== appearanceKey) {
-        trackedPromptAppearanceRef.current = appearanceKey;
-        trackEvent("feedback_prompt_shown", { variant: decision.variant });
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    const intervalId = window.setInterval(evaluateAndTick, HEARTBEAT_INTERVAL_MS);
-    const settleTimerId = window.setTimeout(evaluateAndTick, FEEDBACK_PAGE_SETTLE_GRACE_MS + 150);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.clearInterval(intervalId);
-      window.clearTimeout(settleTimerId);
-      clearPauseRecheck();
-    };
-  }, [modalOpen, submitted, isConsultationOrPortal, barePath, pathname, openModal]);
+  // Feedback opens only on explicit user action (edge tab, footer link, mobile menu, or ?feedback=1)
+  // so visitors reading symptoms or guides are never interrupted by an unexpected dialog.
 
   // Native <dialog> synchronization (focus trap, Escape key, inert background)
   useEffect(() => {
@@ -874,9 +752,9 @@ export function FeedbackWidget() {
             }}
             aria-label={t.inviteCloseAria}
             title={t.inviteCloseAria}
-            className="relative inline-flex h-8 w-full items-center justify-center rounded-tl-xl border-b border-border/60 text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-top-1.5 before:-left-2 before:right-0 before:bottom-0 dark:border-white/10 dark:text-mist dark:hover:bg-white/10 dark:hover:text-paper dark:focus-visible:ring-paper"
+            className="relative inline-flex h-11 min-h-11 w-full items-center justify-center rounded-tl-xl border-b border-border/60 text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:text-mist dark:hover:bg-white/10 dark:hover:text-paper dark:focus-visible:ring-paper"
           >
-            <CloseIcon className="h-3.5 w-3.5" />
+            <CloseIcon className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -974,7 +852,7 @@ export function FeedbackWidget() {
                         aria-label={`${t.stepIndicator(idx + 1, 3)}: ${stepLabel}`}
                         aria-current={step === idx ? "step" : undefined}
                         onClick={() => jumpToStep(idx)}
-                        className="group py-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                        className="group -my-3.5 flex min-h-11 items-center focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {/* Each segment fills from the left as the reader reaches it, and empties the same way back. */}
                         <span
@@ -1007,25 +885,25 @@ export function FeedbackWidget() {
               </div>
               <div className="rounded-xl border border-border/70 bg-surface-subtle/75 p-4">
                 <p className="text-body font-semibold text-foreground">{t.nextExploreHeading}</p>
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                <div className="mt-2.5 flex flex-wrap gap-2">
                   <Link
                     href={withLangPrefix("/health-check", lang)}
                     onClick={() => closeModal(true)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-control/75 bg-card px-3 py-2 text-center text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
+                    className="inline-flex min-h-11 max-w-full items-center justify-center whitespace-nowrap rounded-(--radius-control) border border-border-control/75 bg-card px-3.5 py-2 text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
                   >
                     {t.nextExploreSymptoms}
                   </Link>
                   <Link
                     href={withLangPrefix("/ai-assistant", lang)}
                     onClick={() => closeModal(true)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-control/75 bg-card px-3 py-2 text-center text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
+                    className="inline-flex min-h-11 max-w-full items-center justify-center whitespace-nowrap rounded-(--radius-control) border border-border-control/75 bg-card px-3.5 py-2 text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
                   >
                     {t.nextExploreAssistant}
                   </Link>
                   <Link
                     href={withLangPrefix("/health-information", lang)}
                     onClick={() => closeModal(true)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-control/75 bg-card px-3 py-2 text-center text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
+                    className="inline-flex min-h-11 max-w-full items-center justify-center whitespace-nowrap rounded-(--radius-control) border border-border-control/75 bg-card px-3.5 py-2 text-meta font-medium text-foreground transition-colors hover:border-sapphire hover:bg-sapphire-soft/60"
                   >
                     {t.nextExploreGuides}
                   </Link>
@@ -1337,8 +1215,8 @@ export function FeedbackWidget() {
                 <div
                   className={
                     step === 0 && allRatingsComplete
-                      ? "grid grid-cols-[auto_1fr] items-center gap-2 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:items-center sm:gap-2.5 sm:px-6 sm:py-4 sm:pb-4"
-                      : "flex items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 sm:pb-4"
+                      ? "grid grid-cols-[auto_1fr] items-center gap-2 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:px-6 sm:py-4 sm:pb-4"
+                      : "flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 sm:pb-4"
                   }
                 >
                   {step > 0 ? (
@@ -1372,11 +1250,7 @@ export function FeedbackWidget() {
                       onClick={handleQuickSubmitRatings}
                       className="col-span-2 row-start-1 w-full sm:w-auto"
                     >
-                      {isSubmitting ? (
-                        <SubmittingSpinner />
-                      ) : (
-                        <CheckIcon className="h-4 w-4 text-sapphire dark:text-sapphire-border" />
-                      )}
+                      {isSubmitting ? <SubmittingSpinner /> : null}
                       <span>{isSubmitting ? t.submitting : t.sendRatingsNowCta}</span>
                     </Button>
                   ) : null}

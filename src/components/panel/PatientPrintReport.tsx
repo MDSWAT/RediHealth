@@ -245,7 +245,7 @@ export function PatientPrintReport({
                       {t[item.status]}
                     </td>
                     <td className="py-2.5 text-slate-600 [overflow-wrap:anywhere]">
-                      {item.notes || "—"}
+                      {item.notes || "–"}
                     </td>
                   </tr>
                 ))}

@@ -14,6 +14,7 @@ import { useViewerTimeZone } from "./useViewerTimeZone";
 import { requestFolders, type InboxPage, type RequestFolder } from "@/lib/request-inbox";
 import type { MedicalHelpRequestItem, RequestPriority, RequestStatus } from "@/lib/types/medical-request";
 import { CreatePatientModal } from "./CreatePatientModal";
+import { PanelActionMenu } from "./PanelActionMenu";
 import { QuickTemplatesModal } from "./QuickTemplatesModal";
 import { useUnsavedChanges } from "./useUnsavedChanges";
 import { csvTimestamp, downloadCsv } from "./panel-csv";
@@ -101,47 +102,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
   const tag = target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   return target.isContentEditable || Boolean(target.closest('[contenteditable="true"]'));
-}
-
-function ActionMenu({ label, children }: { label: string; children: ReactNode }) {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    function onPointerDown(event: PointerEvent) {
-      if (detailsRef.current?.open && event.target instanceof Node && !detailsRef.current.contains(event.target)) {
-        detailsRef.current.open = false;
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && detailsRef.current?.open) {
-        event.preventDefault();
-        event.stopPropagation();
-        detailsRef.current.open = false;
-        detailsRef.current.querySelector("summary")?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, []);
-
-  return (
-    <details ref={detailsRef} className="crm-menu">
-      <summary className="crm-button whitespace-nowrap">{label}</summary>
-      <div
-        onClick={(event) => {
-          if (event.target instanceof HTMLElement && event.target.closest("button, a") && detailsRef.current) {
-            detailsRef.current.open = false;
-          }
-        }}
-      >
-        {children}
-      </div>
-    </details>
-  );
 }
 
 export function RequestsInbox({ initialInbox, onPendingChange, isAdmin = false, isRomania, actions }: {
@@ -375,7 +335,7 @@ export function RequestsInbox({ initialInbox, onPendingChange, isAdmin = false, 
           >
             <RefreshIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
-          <ActionMenu label={t.more}>
+          <PanelActionMenu label={t.more}>
             <button
               type="button"
               className="min-h-11 whitespace-nowrap"
@@ -384,7 +344,7 @@ export function RequestsInbox({ initialInbox, onPendingChange, isAdmin = false, 
             >
               {t.export}
             </button>
-          </ActionMenu>
+          </PanelActionMenu>
         </div>
         {actions && (
           <div className="flex shrink-0 items-center [&_.panel-create-patient]:!ml-0">
@@ -534,7 +494,7 @@ export function RequestsInbox({ initialInbox, onPendingChange, isAdmin = false, 
               <div key={r.id}>
                 {heading && (
                   <h3 className="crm-day-heading !font-display tabular-nums">
-                    {localizedDates ? dayLabel(key, locale, t.today, t.yesterday) : key || "—"}
+                    {localizedDates ? dayLabel(key, locale, t.today, t.yesterday) : key || "–"}
                   </h3>
                 )}
                 <button
@@ -670,7 +630,7 @@ function RequestReader({ request, onDirtyChange, onUpdate, onBack, onCreate, onR
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: request.id, status: nextStatus, priority, internal_notes: notes.trim() || null }),
       });
-      const data = (await response.json()) as { request?: Partial<MedicalHelpRequestItem>; error?: string };
+      const data = (await response.json().catch(() => ({}))) as { request?: Partial<MedicalHelpRequestItem>; error?: string };
       if (!response.ok) {
         setError(data.error || t.error);
         return;
@@ -710,7 +670,7 @@ function RequestReader({ request, onDirtyChange, onUpdate, onBack, onCreate, onR
           <ChevronLeftIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>{t.back}</span>
         </button>
-        <ActionMenu label={t.more}>
+        <PanelActionMenu label={t.more}>
           <button
             type="button"
             disabled={saving}
@@ -728,7 +688,7 @@ function RequestReader({ request, onDirtyChange, onUpdate, onBack, onCreate, onR
           >
             {t.delete}
           </button>
-        </ActionMenu>
+        </PanelActionMenu>
       </div>
 
       <div className="mt-6">

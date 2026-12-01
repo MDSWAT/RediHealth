@@ -79,6 +79,14 @@ export type Copy = {
   mindLowIntro: string;
   /** Link from "see a doctor" results to the where-to-go guide (same words as the guide's own title). */
   noDoctorGuide: string;
+  /** Helper hint on Step 2 reassuring users they can combine multiple symptoms (e.g. headache and stomachache). */
+  multiSymptomHint: string;
+  /** Heading for adding extra symptoms from another part of the body. */
+  addFromOtherArea: string;
+  /** Label above currently chosen extra symptoms list. */
+  selectedExtrasLabel: string;
+  /** Accessible remove action prefix for an extra symptom chip. */
+  removeSymptomAria: string;
 };
 
 export const COPY: Record<Lang, Copy> = {
@@ -110,6 +118,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Сохраняйте привычный распорядок дня и поговорите с человеком, которому доверяете. Если за несколько дней не станет легче или станет хуже, обратитесь к семейному врачу.",
     noDoctorGuide: "Я не знаю, куда идти",
+    multiSymptomHint: "Сначала выберите главный симптом. На следующем шаге можно добавить и другие, даже из другой части тела.",
+    addFromOtherArea: "Добавить симптом из другой области тела",
+    selectedExtrasLabel: "Добавленные симптомы",
+    removeSymptomAria: "Убрать симптом",
 
 
 
@@ -258,6 +270,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Păstrează-ți programul zilnic și vorbește cu cineva de încredere. Dacă nu se ușurează în câteva zile sau se înrăutățește, mergi la medicul de familie.",
     noDoctorGuide: "Nu știu unde să merg",
+    multiSymptomHint: "Alege mai întâi simptomul principal. Poți adăuga și alte simptome la pasul următor, chiar din altă zonă a corpului.",
+    addFromOtherArea: "Adaugă un simptom din altă zonă a corpului",
+    selectedExtrasLabel: "Simptome adăugate",
+    removeSymptomAria: "Scoate simptomul",
   },
   en: {
     chosen: "Selected",
@@ -333,6 +349,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Keep your daily routine and talk to someone you trust. If it does not ease in a few days, or it gets worse, see your family doctor.",
     noDoctorGuide: "I don't know where to go",
+    multiSymptomHint: "Pick your main symptom first. You can add other symptoms next, including from another body area.",
+    addFromOtherArea: "Add a symptom from another body area",
+    selectedExtrasLabel: "Additional symptoms chosen",
+    removeSymptomAria: "Remove symptom",
   },
   sq: {
     chosen: "Zgjodhe",
@@ -409,6 +429,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Mbaj rutinën e përditshme dhe fol me dikë që i beson. Nëse nuk lehtësohet për disa ditë ose përkeqësohet, shko te mjeku i familjes.",
     noDoctorGuide: "Nuk e di ku të shkoj",
+    multiSymptomHint: "Zgjidh fillimisht simptomën kryesore. Në hapin tjetër mund të shtosh edhe simptoma nga një zonë tjetër e trupit.",
+    addFromOtherArea: "Shto simptomë nga një zonë tjetër e trupit",
+    selectedExtrasLabel: "Simptoma shtesë të zgjedhura",
+    removeSymptomAria: "Hiq simptomën",
   },
   it: {
     chosen: "Hai scelto",
@@ -485,6 +509,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Mantieni le tue abitudini di ogni giorno e parla con una persona di cui ti fidi. Se non migliora in pochi giorni o peggiora, vai dal medico di famiglia.",
     noDoctorGuide: "Non so dove andare",
+    multiSymptomHint: "Scegli prima il sintomo principale. Nel passo successivo puoi aggiungerne altri, anche di un'altra parte del corpo.",
+    addFromOtherArea: "Aggiungi un sintomo da un'altra zona del corpo",
+    selectedExtrasLabel: "Altri sintomi aggiunti",
+    removeSymptomAria: "Rimuovi sintomo",
   },
   hr: {
     chosen: "Odabrano",
@@ -561,6 +589,10 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Drži se svoje dnevne rutine i razgovaraj s nekim kome vjeruješ. Ako ne popusti za nekoliko dana ili se pogorša, javi se obiteljskom liječniku.",
     noDoctorGuide: "Ne znam kamo otići",
+    multiSymptomHint: "Prvo odaberi glavni simptom. U sljedećem koraku možeš dodati i druge simptome iz bilo kojeg dijela tijela.",
+    addFromOtherArea: "Dodaj simptom iz drugog dijela tijela",
+    selectedExtrasLabel: "Dodani simptomi",
+    removeSymptomAria: "Ukloni simptom",
   },
   rom: {
     chosen: "Alosardjan",
@@ -637,5 +669,9 @@ export const COPY: Record<Lang, Copy> = {
     mindLowIntro:
       "Inker tiro divesesko programo thaj vorbin jekhe pachaime manushesa. Te na lokhjol ande xanci dive vaj avel maj nasul, dzha ko familijako doktori.",
     noDoctorGuide: "Na dzanav kaj te djav",
+    multiSymptomHint: "Alosar maj anglal o maj baro simptomo. Pala kado shaj thos vi aver simptome katar aver kotor e truposko.",
+    addFromOtherArea: "Tho jekh simptomo katar aver than e truposko",
+    selectedExtrasLabel: "Aver alosarde simptome",
+    removeSymptomAria: "Inkal o simptomo",
   },
 };

@@ -243,7 +243,7 @@ export function QuickTemplatesModal({ request, onClose }: QuickTemplatesModalPro
         headers: { "Content-Type": "application/json", [REQUEST_LANG_HEADER]: lang },
         body: JSON.stringify({ requestId: request.id, templateId }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
 
       if (!response.ok) {
         setErrorMessage(result.error || ui.sendErr);

@@ -64,12 +64,14 @@ export function CookieConsentBanner() {
         <aside
           role="region"
           aria-label={copy.bannerRegionLabel}
-          className="fixed inset-x-0 bottom-0 z-[70] border-t border-border bg-card/98 text-foreground shadow-lg backdrop-blur-md print:hidden"
+          data-cookie-banner=""
+          data-floating-prompt=""
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/98 text-foreground shadow-(--shadow-card-hover) backdrop-blur-md print:hidden sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-(--radius-surface) sm:border dark:border-white/15 dark:bg-ink-900/98 dark:text-paper"
         >
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:py-5">
-            <div className="min-w-0 max-w-2xl space-y-1.5">
-              <p className="text-body font-semibold text-foreground">{copy.bannerTitle}</p>
-              <p className="text-meta leading-relaxed text-muted-foreground">
+          <div className="flex flex-col gap-2.5 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-4">
+            <div className="min-w-0 space-y-1">
+              <p className="text-body font-semibold leading-snug text-foreground dark:text-paper">{copy.bannerTitle}</p>
+              <p className="text-meta leading-snug text-muted-foreground dark:text-mist">
                 {copy.bannerBody}{" "}
                 <Link
                   href={withLangPrefix("/cookies", lang)}
@@ -80,7 +82,7 @@ export function CookieConsentBanner() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"

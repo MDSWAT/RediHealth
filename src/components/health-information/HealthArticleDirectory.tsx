@@ -73,7 +73,7 @@ export function HealthArticleDirectory({ areaId }: { areaId?: string }) {
               />
               <span className="truncate">{searchCopy.triggerPlaceholder}</span>
             </span>
-            <span className="hidden shrink-0 whitespace-nowrap rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-body font-semibold text-foreground transition-colors group-hover:border-sapphire/40 group-hover:text-sapphire motion-reduce:transition-none sm:inline-flex">
+            <span className="hidden shrink-0 whitespace-nowrap text-body font-semibold text-sapphire transition-colors group-hover:text-sapphire-hover motion-reduce:transition-none dark:text-sapphire-border sm:inline">
               {searchCopy.triggerLabel}
             </span>
           </button>

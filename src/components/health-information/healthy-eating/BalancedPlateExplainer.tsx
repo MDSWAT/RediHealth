@@ -162,15 +162,13 @@ export function BalancedPlateExplainer({ lang, className = "", mode = "sectors" 
 
           <div aria-live="polite">
             <p className="text-body font-semibold text-foreground">{builderFeedback}</p>
-            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-meta text-foreground">
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-meta">
               {(["vegetables", "grains", "protein"] as BuilderCategory[]).map((key) => (
-                <li key={key} className="flex items-center gap-1.5">
-                  {has[key] ? (
-                    <CheckIcon className="h-3.5 w-3.5 text-live-sage" />
-                  ) : (
-                    <span className="h-3 w-3 rounded-xs border border-muted-foreground/60" aria-hidden="true" />
-                  )}
-                  <span className={has[key] ? "font-semibold" : "text-muted-foreground"}>{copy.builderChecklist[key]}</span>
+                <li
+                  key={key}
+                  className={has[key] ? "font-semibold text-foreground" : "text-muted-foreground"}
+                >
+                  {copy.builderChecklist[key]}
                 </li>
               ))}
             </ul>

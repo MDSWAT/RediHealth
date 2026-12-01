@@ -23,7 +23,7 @@ export async function MediatorsSection() {
           </h2>
           <div className="lg:col-span-5">
             <p className="max-w-(--measure-lead) text-pretty text-lead text-mist">{copy.lead}</p>
-            <div className="mt-6">
+            <div className="btn-row mt-6 flex flex-wrap items-center gap-3">
               <Button
                 href={withLangPrefix("/mediatori#solicita", lang)}
                 variant="action"
@@ -31,6 +31,14 @@ export async function MediatorsSection() {
                 className="hero-focus bg-paper! text-ink-950! hover:bg-paper/90! active:bg-paper/80!"
               >
                 <span>{copy.ask}</span>
+              </Button>
+              <Button
+                href={withLangPrefix("/mediatori", lang)}
+                variant="outline"
+                size="lg"
+                className="hero-focus border-paper/35! bg-transparent! text-paper! shadow-none! hover:border-paper/65! hover:bg-white/10! active:bg-white/15!"
+              >
+                <span>{copy.more}</span>
               </Button>
             </div>
           </div>

@@ -302,7 +302,7 @@ export function LanguageSelector({
                     : "text-foreground hover:bg-muted/80 dark:text-paper dark:hover:bg-white/[0.07]",
                 )}
               >
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="min-w-0 flex-1">{item.label}</span>
               </a>
             </li>
           );
@@ -318,7 +318,7 @@ export function LanguageSelector({
               setOpen(false);
               onNavigate?.();
             }}
-            className="flex min-h-11 max-w-full items-center gap-2.5 whitespace-nowrap rounded-(--radius-control) px-3 text-[13.5px] font-medium leading-snug text-sapphire/90 press-row hover:bg-sapphire/[0.06] hover:text-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:focus-visible:ring-paper dark:text-sapphire-border dark:hover:bg-white/[0.06] dark:hover:text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none"
+            className="flex min-h-11 max-w-full items-center gap-2.5 rounded-(--radius-control) px-3 py-1.5 text-[13.5px] font-medium leading-snug text-sapphire/90 press-row hover:bg-sapphire/[0.06] hover:text-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:focus-visible:ring-paper dark:text-sapphire-border dark:hover:bg-white/[0.06] dark:hover:text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none"
           >
             <span className="min-w-0 flex-1">{copy.romaniNote}</span>
           </Link>
@@ -388,7 +388,7 @@ export function LanguageSelector({
                 aria-label={copy.label}
                 onKeyDown={handleListKeyDown}
                 data-open={isOpen ? "" : undefined}
-                className="lang-rows divide-y divide-ink-900/8 overflow-hidden rounded-2xl border border-ink-900/10 bg-white dark:divide-white/8 dark:border-white/10 dark:bg-white/[0.04]"
+                className="lang-rows divide-y divide-ink-900/8 overflow-hidden rounded-(--radius-control) border border-ink-900/10 bg-surface-card dark:divide-white/8 dark:border-white/10 dark:bg-white/[0.04]"
               >
                 {orderedLanguages.map((item, idx) => {
                   const isSelected = item.code === lang;
@@ -439,7 +439,7 @@ export function LanguageSelector({
                     setOpen(false);
                     onNavigate?.();
                   }}
-                  className="mt-2 flex min-h-11 items-center max-w-full gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-body leading-snug text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none hover:bg-ink-900/[0.035] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:text-mist dark:hover:bg-white/5 dark:hover:text-paper dark:focus-visible:ring-paper"
+                  className="mt-2 flex min-h-11 max-w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-body leading-snug text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none hover:bg-ink-900/[0.035] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:text-mist dark:hover:bg-white/5 dark:hover:text-paper dark:focus-visible:ring-paper"
                 >
                   <span className="min-w-0 flex-1">{copy.romaniNote}</span>
                 </Link>

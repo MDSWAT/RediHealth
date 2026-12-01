@@ -209,6 +209,9 @@ export interface AssistantCopy {
     emergency: string;
     print: string;
     printAria: string;
+    download: string;
+    downloadAria: string;
+    downloaded: string;
     speech: (summary: string, rules: string) => string;
   };
 }
@@ -422,7 +425,7 @@ const ro: AssistantCopy = {
     whenToCallTips: [
       "Febra depășește 38,5 °C mai mult de 3 zile sau apare la un copil mic.",
       "Durerea devine brusc foarte puternică, burta se întărește sau nu poți reține lichidele.",
-      "Apare lipsă de aer, durere în piept, confuzie sau slăbiciune bruscă — sună imediat la 112.",
+      "Apare lipsă de aer, durere în piept, confuzie sau slăbiciune bruscă: sună imediat la 112.",
     ],
     safetyNet: "Dacă te simți mult mai rău sau apare unul dintre semnele de alarmă, sună la 112.",
     summary: (category) => `Simptome ușoare: ${category}`,
@@ -571,7 +574,7 @@ const ro: AssistantCopy = {
     },
     durationLabel: (duration) => `Durată: ${duration}`,
     durationSentence: (duration) => `Se ia timp de ${duration}.`,
-    unclearBadge: "Scris neclar — verifică doza cu farmacistul",
+    unclearBadge: "Scris neclar: verifică doza cu farmacistul",
     unclearDoseSentence: (medicineName) =>
       `Nu am putut citi doza pentru ${medicineName}. Întreabă farmacistul.`,
     listenMedicine: "Ascultă",
@@ -582,7 +585,7 @@ const ro: AssistantCopy = {
     boxTranscriptHeading: "Textul citit de pe cutie",
     transcriptNote: "Copiat cum apare pe rețetă. Unde scrie [unclear], textul nu s-a putut citi.",
     confidenceHeading: "Siguranța citirii",
-    confidenceExact: (score) => `Citire ${score}% clară — tot textul vizibil a fost lizibil`,
+    confidenceExact: (score) => `Citire ${score}% clară, tot textul vizibil a fost lizibil`,
     confidencePartial: (score) => `Scor de siguranță: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "Citire 100% clară din poză" : `Siguranța citirii: ${score}%`,
@@ -592,6 +595,9 @@ const ro: AssistantCopy = {
     emergency: "Asistentul a observat semne care pot fi urgente. Dacă te simți rău acum, sună la 112.",
     print: "Tipărește",
     printAria: "Tipărește explicația rețetei",
+    download: "Descarcă",
+    downloadAria: "Descarcă informațiile despre medicamente pentru citire offline",
+    downloaded: "Descărcat",
     speech: (summary, rules) => `${summary} De reținut: ${rules}`,
   },
 };
@@ -804,7 +810,7 @@ const en: AssistantCopy = {
     whenToCallTips: [
       "Fever stays above 38.5 °C for more than 3 days, or affects a young child.",
       "Pain suddenly becomes severe, your abdomen feels rigid, or you cannot keep fluids down.",
-      "Shortness of breath, chest pressure, confusion or sudden weakness appears — call 112 right away.",
+      "Shortness of breath, chest pressure, confusion or sudden weakness appears: call 112 right away.",
     ],
     safetyNet: "If you feel much worse or any of the warning signs appear, call 112.",
     summary: (category) => `Mild symptoms: ${category}`,
@@ -953,7 +959,7 @@ const en: AssistantCopy = {
     },
     durationLabel: (duration) => `Duration: ${duration}`,
     durationSentence: (duration) => `Take it for ${duration}.`,
-    unclearBadge: "Unclear writing — check the dose with your pharmacist",
+    unclearBadge: "Unclear writing: check the dose with your pharmacist",
     unclearDoseSentence: (medicineName) =>
       `We could not read the dose for ${medicineName}. Ask your pharmacist.`,
     listenMedicine: "Listen",
@@ -964,7 +970,7 @@ const en: AssistantCopy = {
     boxTranscriptHeading: "Text read from the box",
     transcriptNote: "Copied as written. Where it says [unclear], the text could not be read.",
     confidenceHeading: "Reading confidence",
-    confidenceExact: (score) => `${score}% accurate reading — all visible text was clear`,
+    confidenceExact: (score) => `${score}% accurate reading, all visible text was clear`,
     confidencePartial: (score) => `Confidence score: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "100% clear match on photo" : `Reading confidence: ${score}%`,
@@ -974,6 +980,9 @@ const en: AssistantCopy = {
     emergency: "The assistant noticed signs that may be urgent. If you feel unwell now, call 112.",
     print: "Print",
     printAria: "Print the prescription explanation",
+    download: "Download",
+    downloadAria: "Download medicine information for offline reading",
+    downloaded: "Downloaded",
     speech: (summary, rules) => `${summary} Keep in mind: ${rules}`,
   },
 };
@@ -1186,7 +1195,7 @@ const sq: AssistantCopy = {
     whenToCallTips: [
       "Temperatura kalon 38,5 °C për më shumë se 3 ditë ose shfaqet te një fëmijë i vogël.",
       "Dhimbja bëhet papritur shumë e fortë, barku forcohet ose nuk mban dot lëngjet.",
-      "Shfaqet vështirësi në frymëmarrje, shtypje në gjoks, hutim ose dobësi e menjëhershme — telefono 112.",
+      "Shfaqet vështirësi në frymëmarrje, shtypje në gjoks, hutim ose dobësi e menjëhershme: telefono 112.",
     ],
     safetyNet: "Nëse ndihesh shumë më keq ose shfaqet ndonjë nga shenjat e rrezikut, telefono 112.",
     summary: (category) => `Simptoma të lehta: ${category}`,
@@ -1335,7 +1344,7 @@ const sq: AssistantCopy = {
     },
     durationLabel: (duration) => `Kohëzgjatja: ${duration}`,
     durationSentence: (duration) => `Merre për ${duration}.`,
-    unclearBadge: "Shkrim i paqartë — kontrollo dozën me farmacistin",
+    unclearBadge: "Shkrim i paqartë: kontrollo dozën me farmacistin",
     unclearDoseSentence: (medicineName) =>
       `Nuk e lexuam dot dozën për ${medicineName}. Pyet farmacistin.`,
     listenMedicine: "Dëgjo",
@@ -1346,7 +1355,7 @@ const sq: AssistantCopy = {
     boxTranscriptHeading: "Teksti i lexuar nga kutia",
     transcriptNote: "Kopjuar siç është shkruar. Aty ku shkruhet [unclear], teksti nuk u lexua dot.",
     confidenceHeading: "Siguria e leximit",
-    confidenceExact: (score) => `Lexim ${score}% i qartë — i gjithë teksti i dukshëm ishte i lexueshëm`,
+    confidenceExact: (score) => `Lexim ${score}% i qartë, i gjithë teksti i dukshëm ishte i lexueshëm`,
     confidencePartial: (score) => `Shkalla e sigurisë: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "Përputhje 100% e qartë në foto" : `Siguria e leximit: ${score}%`,
@@ -1356,6 +1365,9 @@ const sq: AssistantCopy = {
     emergency: "Asistenti vuri re shenja që mund të jenë urgjente. Nëse ndihesh keq tani, telefono 112.",
     print: "Printo",
     printAria: "Printo shpjegimin e recetës",
+    download: "Shkarko",
+    downloadAria: "Shkarko informacionin e barnave për përdorim pa internet",
+    downloaded: "U shkarkua",
     speech: (summary, rules) => `${summary} Mbaj parasysh: ${rules}`,
   },
 };
@@ -1568,7 +1580,7 @@ const it: AssistantCopy = {
     whenToCallTips: [
       "La febbre supera 38,5 °C per più di 3 giorni o riguarda un bambino piccolo.",
       "Il dolore diventa improvvisamente molto forte, l'addome è rigido o non trattieni i liquidi.",
-      "Compare mancanza di respiro, peso al petto, confusione o debolezza improvvisa — chiama subito il 112.",
+      "Compare mancanza di respiro, peso al petto, confusione o debolezza improvvisa: chiama subito il 112.",
     ],
     safetyNet: "Se ti senti molto peggio o compare uno dei segnali d'allarme, chiama il 112.",
     summary: (category) => `Sintomi lievi: ${category}`,
@@ -1717,7 +1729,7 @@ const it: AssistantCopy = {
     },
     durationLabel: (duration) => `Durata: ${duration}`,
     durationSentence: (duration) => `Prendilo per ${duration}.`,
-    unclearBadge: "Scrittura poco chiara — verifica la dose con il farmacista",
+    unclearBadge: "Scrittura poco chiara: verifica la dose con il farmacista",
     unclearDoseSentence: (medicineName) =>
       `Non siamo riusciti a leggere la dose per ${medicineName}. Chiedi al farmacista.`,
     listenMedicine: "Ascolta",
@@ -1728,7 +1740,7 @@ const it: AssistantCopy = {
     boxTranscriptHeading: "Testo letto dalla confezione",
     transcriptNote: "Copiato così com'è scritto. Dove compare [unclear], il testo non era leggibile.",
     confidenceHeading: "Affidabilità della lettura",
-    confidenceExact: (score) => `Lettura accurata al ${score}% — tutto il testo visibile era chiaro`,
+    confidenceExact: (score) => `Lettura accurata al ${score}%, tutto il testo visibile era chiaro`,
     confidencePartial: (score) => `Livello di affidabilità: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "Lettura chiara al 100% dalla foto" : `Affidabilità della lettura: ${score}%`,
@@ -1738,6 +1750,9 @@ const it: AssistantCopy = {
     emergency: "L'assistente ha notato segnali che potrebbero essere urgenti. Se ora ti senti male, chiama il 112.",
     print: "Stampa",
     printAria: "Stampa la spiegazione della ricetta",
+    download: "Scarica",
+    downloadAria: "Scarica le informazioni sui farmaci per leggerle offline",
+    downloaded: "Scaricato",
     speech: (summary, rules) => `${summary} Da ricordare: ${rules}`,
   },
 };
@@ -2099,7 +2114,7 @@ const hr: AssistantCopy = {
     },
     durationLabel: (duration) => `Trajanje: ${duration}`,
     durationSentence: (duration) => `Uzimaj ${duration}.`,
-    unclearBadge: "Nečitak rukopis — provjeri dozu s ljekarnikom",
+    unclearBadge: "Nečitak rukopis: provjeri dozu s ljekarnikom",
     unclearDoseSentence: (medicineName) =>
       `Nismo mogli pročitati dozu za ${medicineName}. Pitaj ljekarnika.`,
     listenMedicine: "Poslušaj",
@@ -2110,7 +2125,7 @@ const hr: AssistantCopy = {
     boxTranscriptHeading: "Tekst pročitan s kutije",
     transcriptNote: "Prepisano kako piše na receptu. Tamo gdje piše [unclear], tekst nije bio čitljiv.",
     confidenceHeading: "Pouzdanost čitanja",
-    confidenceExact: (score) => `${score}% točno čitanje — sav vidljivi tekst bio je jasan`,
+    confidenceExact: (score) => `${score}% točno čitanje, sav vidljivi tekst bio je jasan`,
     confidencePartial: (score) => `Razina pouzdanosti: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "100% jasno očitanje sa slike" : `Pouzdanost čitanja: ${score}%`,
@@ -2120,6 +2135,9 @@ const hr: AssistantCopy = {
     emergency: "Asistent je primijetio znakove koji mogu biti hitni. Ako se sada osjećaš loše, nazovi 112.",
     print: "Ispiši",
     printAria: "Ispiši objašnjenje recepta",
+    download: "Preuzmi",
+    downloadAria: "Preuzmi informacije o lijekovima za čitanje bez interneta",
+    downloaded: "Preuzeto",
     speech: (summary, rules) => `${summary} Važno zapamtiti: ${rules}`,
   },
 };
@@ -2481,7 +2499,7 @@ const rom: AssistantCopy = {
     },
     durationLabel: (duration) => `Vrama: ${duration}`,
     durationSentence: (duration) => `Le les ${duration}.`,
-    unclearBadge: "Na uzo ramovimos — dikh i doza le farmacistosa",
+    unclearBadge: "Na uzo ramovimos: dikh i doza le farmacistosa",
     unclearDoseSentence: (medicineName) =>
       `Nashti gindjam i doza vaš ${medicineName}. Phuč e farmacistos.`,
     listenMedicine: "Ashun",
@@ -2492,7 +2510,7 @@ const rom: AssistantCopy = {
     boxTranscriptHeading: "O teksto ginado katar i kutija",
     transcriptNote: "Kopijime sar ramol pe receta. Kaj ramol [unclear], o teksto nashti ginadilo.",
     confidenceHeading: "Siguripen e ginavimasko",
-    confidenceExact: (score) => `${score}% uzo ginavimos — sa o dikhlo teksto sas chacho`,
+    confidenceExact: (score) => `${score}% uzo ginavimos, sa o dikhlo teksto sas chacho`,
     confidencePartial: (score) => `Nivelo e siguripnasko: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "100% uzo ginavimos and-i poza" : `Siguripen e ginavimasko: ${score}%`,
@@ -2502,6 +2520,9 @@ const rom: AssistantCopy = {
     emergency: "O azhutitori dikhljas znakoja so shaj aven sigardiari. Te hatjares tut nasul akana, akhar ko 112.",
     print: "Printisar",
     printAria: "Printisar o shpjegimos e recetako",
+    download: "An tele",
+    downloadAria: "An tele o informacio le lekurengo te ginaves bi internetosko",
+    downloaded: "Ando tele",
     speech: (summary, rules) => `${summary} Te na bistres: ${rules}`,
   },
 };
@@ -2567,7 +2588,7 @@ ru: {
         doctor:
           "Введенная вакцина против гриппа содержит инактивированный вирус или только его фрагменты, которые не могут вызвать грипп. Он тренирует иммунную систему распознавать настоящий вирус.",
         plainDoctor:
-          "Вакцина — это тренировочная тренировка для вашего организма. Это не делает вас больным; он учит ваше тело, как защитить себя, если оно столкнется с болезнью.",
+          "Вакцина служит тренировкой для вашего организма. Она не вызывает болезнь, а учит тело защищаться при встрече с инфекцией.",
         source: "Всемирная организация здравоохранения и Министерство здравоохранения Румынии",
       },
       heart: {
@@ -2838,7 +2859,7 @@ ru: {
     boxTranscriptHeading: "Текст, прочитанный с упаковки",
     transcriptNote: "Скопировал как написано. Там, где написано [неразборчиво], текст прочитать невозможно.",
     confidenceHeading: "Точность распознавания",
-    confidenceExact: (score) => `Точность распознавания ${score}% — весь видимый текст разборчив`,
+    confidenceExact: (score) => `Точность распознавания ${score}%, весь видимый текст разборчив`,
     confidencePartial: (score) => `Уровень уверенности: ${score}%`,
     confidenceItemLine: (score) =>
       score === 100 ? "100% чёткое распознавание по фото" : `Уровень уверенности: ${score}%`,
@@ -2847,6 +2868,9 @@ ru: {
     emergency: "Ассистент заметил признаки, которые могут быть неотложными. Если вы чувствуете себя плохо сейчас, позвоните 112.",
     print: "Распечатать",
     printAria: "Распечатать пояснение к рецепту",
+    download: "Скачать",
+    downloadAria: "Скачать информацию о лекарствах для чтения без интернета",
+    downloaded: "Скачано",
     speech: (summary, rules) => `${summary} Имейте в виду: ${rules}`,
   },
 },

@@ -612,5 +612,17 @@ describe("health information, glossary, myth card, and topic grid design consist
     const disclaimerSrc = readSrc("src/components/health-information/MedicalSafetyDisclaimer.tsx");
     expect(disclaimerSrc).not.toContain("<ShieldIcon");
     expect(disclaimerSrc).toContain("min-w-0");
+
+    const choiceStylesSrc = readSrc("src/components/health-information/diabetes/choice-styles.ts");
+    expect(choiceStylesSrc).toContain("sm:border-b sm:border-border");
+    expect(choiceStylesSrc).toContain("sm:border-b-2");
+    expect(choiceStylesSrc).not.toContain("-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2");
+
+    const screeningSrc = readSrc(
+      "src/components/health-information/preventive-screening/PreventiveScreeningSelector.tsx",
+    );
+    expect(screeningSrc).toContain("sm:border-b sm:border-border");
+    expect(screeningSrc).toContain("sm:border-b-2");
+    expect(screeningSrc).not.toContain("-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2");
   });
 });

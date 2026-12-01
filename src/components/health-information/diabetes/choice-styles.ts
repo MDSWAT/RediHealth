@@ -32,20 +32,17 @@ export function tickBoxClass(selected: boolean): string {
 }
 
 /**
- * Section tabs: an underline band (the same pattern as the smoking and women's health hubs).
- * On phones the row wraps, so every tab is on screen: a row that scrolls sideways with no
- * scrollbar hid the last tabs (the dictionary, the later tools). Whole tabs wrap, a label never
- * breaks. From `sm` they run in one row on a single hairline and the chosen tab carries a 2px
- * ink underline.
+ * Section tabs: rounded bordered buttons on phones (wrapping cleanly without floating
+ * mid-row underlines) and a single-row hairline underline band from `sm` up.
  */
 export const TAB_LIST_CLASS =
-  "flex flex-wrap items-center gap-x-5 gap-y-0 border-b border-border sm:flex-nowrap sm:gap-6 sm:overflow-x-auto sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden";
+  "flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-6 sm:overflow-x-auto sm:border-b sm:border-border sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden";
 
 export function tabClass(selected: boolean): string {
-  return `-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 pb-2.5 pt-2 text-sm font-semibold ${FEEDBACK} focus-visible:ring-inset focus-visible:ring-offset-0 ${
+  return `inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg border px-3.5 py-2 text-sm font-semibold ${FEEDBACK} focus-visible:ring-inset focus-visible:ring-offset-0 sm:-mb-px sm:rounded-none sm:border-0 sm:border-b-2 sm:bg-transparent sm:px-0 sm:pb-2.5 sm:pt-2 ${
     selected
-      ? "border-rose-mid text-rose-ink"
-      : "border-transparent text-muted-foreground hover:text-foreground"
+      ? "border-rose-ink bg-rose-tint text-rose-ink sm:border-rose-mid sm:bg-transparent"
+      : "border-border-control bg-card text-foreground/85 hover:border-foreground/35 hover:text-foreground sm:border-transparent sm:bg-transparent sm:text-muted-foreground sm:hover:text-foreground"
   }`;
 }
 

@@ -328,7 +328,7 @@ export function FollowupMeetingWorkspace({
     async function loadMeeting() {
       try {
         const response = await fetch(`/api/meetings?id=${meetingId}`);
-        const data = (await response.json()) as { meeting?: Meeting; error?: string };
+        const data = (await response.json().catch(() => ({}))) as { meeting?: Meeting; error?: string };
         if (!response.ok || !data.meeting) throw new Error(data.error || t.loadError);
         const serverNotes = data.meeting.notes || "";
         const serverTranscript = data.meeting.transcript || "";
@@ -750,7 +750,7 @@ export function FollowupMeetingWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: String(meeting.id), ...record }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || t.saveError);
       setSavedRecord(record);
       setHasRecoveredDraft(false);
@@ -831,7 +831,7 @@ export function FollowupMeetingWorkspace({
         method: "POST",
         headers: { [REQUEST_LANG_HEADER]: lang },
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || t.inviteError);
       setStatus(t.invited);
     } catch (cause) {
@@ -885,7 +885,7 @@ export function FollowupMeetingWorkspace({
                   <span aria-label={cockpit.sessionTimerAria} className="tabular-nums">
                     {formattedClock}
                   </span>
-                  <span aria-hidden="true">—</span>
+                  <span aria-hidden="true" className="h-3 w-px bg-[var(--panel-line)]" />
                   <span
                     role="status"
                     className={
@@ -1139,7 +1139,7 @@ export function FollowupMeetingWorkspace({
                     rows={12}
                     maxLength={4000}
                     placeholder={t.notesPlaceholder}
-                    className="min-h-64 w-full resize-y rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
+                    className="min-h-64 w-full resize-y rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:text-sm dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
                   />
                   <p className="text-right text-xs tabular-nums text-[var(--panel-muted)]">
                     {notes.length} / 4000
@@ -1236,7 +1236,7 @@ export function FollowupMeetingWorkspace({
                     }}
                     rows={10}
                     placeholder={t.transcriptPlaceholder}
-                    className="min-h-56 w-full resize-y rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
+                    className="min-h-56 w-full resize-y rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:text-sm dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
                   />
                   {interimTranscript ? (
                     <p className="border-t border-[var(--panel-line)] pt-2 text-xs text-[var(--panel-muted)]">

@@ -191,13 +191,10 @@ export function SaltIntakeCalculator({ lang, className = "" }: SaltIntakeCalcula
                 <p className="text-body text-muted-foreground">
                   {copy.swapInsteadOf}: {item.name} (+{grams.format(item.saltGrams)} g)
                 </p>
-                <p className="mt-1 flex items-start gap-1.5 text-body font-semibold leading-snug text-foreground">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-live-sage" aria-hidden="true" />
-                  <span>
-                    {item.swapName} (+{grams.format(item.swapSaltGrams)} g)
-                  </span>
+                <p className="mt-1 text-body font-semibold leading-snug text-foreground">
+                  {item.swapName} (+{grams.format(item.swapSaltGrams)} g)
                 </p>
-                <p className="mt-1 pl-[22px] text-body text-muted-foreground">{item.swapSavingsDesc}</p>
+                <p className="mt-1 text-body text-muted-foreground">{item.swapSavingsDesc}</p>
               </li>
             ))}
           </ul>

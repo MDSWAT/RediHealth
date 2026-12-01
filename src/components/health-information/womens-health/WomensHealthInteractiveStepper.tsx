@@ -4,7 +4,6 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { LazyMotion, domAnimation } from "motion/react";
 import type { Lang } from "@/lib/i18n/translations";
 import { cn } from "@/lib/cn";
-import { AlertCircleIcon, CheckIcon } from "@/components/ui/icons";
 import { WOMENS_HEALTH_COPY } from "./womens-health-copy";
 import {
   WOMENS_SCENE_VIEWBOX,
@@ -204,12 +203,9 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
                 <div>
                   <dt className="text-meta font-medium text-foreground">{copy.clinicalChecklistTitle}</dt>
                   <dd>
-                    <ul className="mt-1.5 space-y-1.5 text-meta">
+                    <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-meta text-muted-foreground">
                       {current.clinicalChecklist.map((item) => (
-                        <li key={item} className="flex gap-2 text-muted-foreground">
-                          <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-sapphire" aria-hidden="true" />
-                          <span>{item}</span>
-                        </li>
+                        <li key={item}>{item}</li>
                       ))}
                     </ul>
                   </dd>
@@ -221,10 +217,9 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
               </dl>
 
               {/* Hairline-divided warning signs — zero yellow alert box */}
-              <div className="flex items-start gap-2.5 border-t border-border pt-4">
-                <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <div className="border-t border-border pt-4">
                 <p className="text-body text-muted-foreground">
-                  <span className="font-semibold text-foreground">{copy.redFlagsPrefix} </span>
+                  <span className="font-semibold text-primary">{copy.redFlagsPrefix} </span>
                   {current.redFlags}
                 </p>
               </div>
@@ -313,12 +308,9 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
                   <div className="sm:col-span-2">
                     <dt className="text-meta font-medium text-foreground">{copy.recommendedIntervalsTitle}</dt>
                     <dd>
-                      <ul className="mt-1.5 space-y-1.5 text-meta">
+                      <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-meta text-muted-foreground">
                         {cervical.recommendedIntervals.map((interval) => (
-                          <li key={interval} className="flex gap-2 text-muted-foreground">
-                            <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-sapphire" aria-hidden="true" />
-                            <span>{interval}</span>
-                          </li>
+                          <li key={interval}>{interval}</li>
                         ))}
                       </ul>
                     </dd>
@@ -326,10 +318,9 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
                 </dl>
 
                 {/* Hairline-divided consultation prompt — zero yellow alert box */}
-                <div className="flex items-start gap-2.5 border-t border-border pt-4">
-                  <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <div className="border-t border-border pt-4">
                   <p className="text-body text-muted-foreground">
-                    <span className="font-semibold text-foreground">{copy.promptConsultationPrefix} </span>
+                    <span className="font-semibold text-primary">{copy.promptConsultationPrefix} </span>
                     {cervical.warningSigns}
                   </p>
                 </div>

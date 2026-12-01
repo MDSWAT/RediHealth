@@ -64,7 +64,7 @@ export function FollowupDetailDialog({
             {followup.title}
           </h2>
           <p className="mt-1 text-sm tabular-nums text-[var(--panel-muted)]">
-            {followupLabel(followup, langToLocale[lang], t.allDay, viewerZone)} —{" "}
+            {followupLabel(followup, langToLocale[lang], t.allDay, viewerZone)},{" "}
             {followupStatusLabel(followup.status, t)}
           </p>
         </div>
@@ -136,7 +136,7 @@ export function FollowupDetailDialog({
           </label>
           <textarea
             id={notesId}
-            className="w-full rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
+            className="w-full rounded-lg border border-[#8a94a6] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sapphire sm:text-sm dark:border-[var(--panel-line)] dark:focus-visible:outline-[#bad7fa]"
             rows={4}
             maxLength={5000}
             value={completionNotes}

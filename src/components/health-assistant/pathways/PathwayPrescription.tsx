@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { CameraIcon, CheckCircleIcon } from "@/components/ui/icons";
+import { CameraIcon } from "@/components/ui/icons";
 import { UniversalDoctorExit } from "@/components/health-assistant/UniversalDoctorExit";
 import { useAssistantCopy } from "@/components/health-assistant/assistant-copy";
 import {
@@ -163,12 +163,9 @@ export function PathwayPrescription({ step, input, onSelectInput, plainLanguage 
       <h2 className={stepHeading}>{rx.resultHeading(selectedMed)}</h2>
 
       <h3 className={`mt-6 ${subHeading}`}>{rx.rulesHeading}</h3>
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3 list-disc space-y-2.5 pl-5 text-body text-foreground">
         {rules.map((rule) => (
-          <li key={rule} className="flex items-start gap-2.5 text-body text-foreground">
-            <CheckCircleIcon className="mt-1 h-4.5 w-4.5 shrink-0 text-sapphire dark:text-sapphire-border" />
-            <span>{rule}</span>
-          </li>
+          <li key={rule}>{rule}</li>
         ))}
       </ul>
 

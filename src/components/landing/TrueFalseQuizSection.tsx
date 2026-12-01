@@ -16,7 +16,7 @@ import { MythCategoryFilter } from "./MythCategoryFilter";
 import { MythCardCarousel, type MythResult } from "./MythCardCarousel";
 import { QuizFeedbackCard } from "./QuizFeedbackCard";
 import { InlineAudioNarratorButton } from "@/components/health-information/InlineAudioNarratorButton";
-import { CheckIcon, CloseIcon, RefreshIcon } from "@/components/ui/icons";
+import { RefreshIcon } from "@/components/ui/icons";
 
 const ANSWERS_STORAGE_KEY = "redihealth_myth_answers_v1";
 
@@ -100,40 +100,9 @@ const SPEECH_LANG: Record<Lang, string> = {
 
 const ANSWER_VALUES = [true, false] as const;
 
-// Horizontal control row on every screen size so answers read as tactile choices, never tall mobile bricks.
+// Horizontal control row that wraps whole buttons cleanly without squeezing text across all 7 locales.
 const ANSWER_SHELL =
-  "flex min-h-14 min-w-0 max-w-full flex-row items-center gap-2.5 whitespace-nowrap rounded-(--radius-control) px-3.5 py-2.5 text-left text-body sm:px-4";
-
-function AnswerMark({
-  value,
-  tone,
-}: {
-  value: boolean;
-  tone: "idle" | "selected-right" | "selected-wrong" | "hint-right" | "muted";
-}) {
-  const Icon = value ? CheckIcon : CloseIcon;
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
-        tone === "selected-right" && "bg-white/20 text-white",
-        tone === "selected-wrong" &&
-          "bg-rose-ink/15 text-rose-ink",
-        tone === "hint-right" && "bg-sapphire text-white",
-        // Idle marks fill in when their button is pointed at or focused, so the choice answers first.
-        tone === "idle" &&
-          (value
-            ? "border border-sapphire/35 bg-sapphire-soft text-sapphire group-hover:border-sapphire group-hover:bg-sapphire group-hover:text-white group-focus-visible:border-sapphire group-focus-visible:bg-sapphire group-focus-visible:text-white dark:border-sapphire-border/40 dark:bg-white/10 dark:text-sapphire-border dark:group-hover:border-sapphire-border dark:group-hover:bg-sapphire-border dark:group-hover:text-ink-950 dark:group-focus-visible:bg-sapphire-border dark:group-focus-visible:text-ink-950"
-            : "border border-border-control bg-muted text-foreground group-hover:border-ink-950 group-hover:bg-ink-950 group-hover:text-paper group-focus-visible:border-ink-950 group-focus-visible:bg-ink-950 group-focus-visible:text-paper dark:border-white/30 dark:bg-white/10 dark:text-paper dark:group-hover:border-paper dark:group-hover:bg-paper dark:group-hover:text-ink-950 dark:group-focus-visible:bg-paper dark:group-focus-visible:text-ink-950"),
-        tone === "muted" &&
-          "border border-border text-muted-foreground/70 dark:border-white/15 dark:text-mist/70",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" />
-    </span>
-  );
-}
+  "flex min-h-14 min-w-0 max-w-full flex-1 basis-36 flex-row items-center justify-center gap-2.5 whitespace-nowrap rounded-(--radius-control) px-4 py-2.5 text-center text-body";
 
 type Answers = Record<string, boolean>;
 const EMPTY_ANSWERS: Answers = {};
@@ -380,14 +349,14 @@ export function TrueFalseQuizSection({
                   />
                 </div>
 
-                {/* Once answered the row shows the chosen option alongside the true answer, with no muddy fills. */}
+                {/* Once answered the row shows the chosen option alongside the true answer, with no decorative icons or badges. */}
                 <div
-                  className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3"
+                  className="btn-row mt-5 flex flex-wrap gap-2.5 sm:gap-3"
                   aria-hidden={hasAnswered || undefined}
                 >
                   {ANSWER_VALUES.map((value) => {
                     const label = (
-                      <span className="min-w-0 truncate whitespace-nowrap">
+                      <span className="whitespace-nowrap">
                         {value ? q.trueButton : q.falseButton}
                       </span>
                     );
@@ -395,13 +364,6 @@ export function TrueFalseQuizSection({
                       const settle = justAnsweredId === currentMyth.id;
                       const chosen = currentAnswer === value;
                       const isRightOption = value === currentMyth.isTrue;
-                      const tone = chosen
-                        ? isMatch
-                          ? "selected-right"
-                          : "selected-wrong"
-                        : isRightOption
-                          ? "hint-right"
-                          : "muted";
                       return (
                         <p
                           key={String(value)}
@@ -424,7 +386,6 @@ export function TrueFalseQuizSection({
                               "border border-border bg-card text-muted-foreground dark:border-white/10 dark:bg-ink-900 dark:text-mist",
                           )}
                         >
-                          <AnswerMark value={value} tone={tone} />
                           {label}
                         </p>
                       );
@@ -441,14 +402,7 @@ export function TrueFalseQuizSection({
                           "press-row group border border-border-control bg-card font-semibold text-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-sapphire hover:bg-sapphire-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-white/30 dark:bg-ink-900 dark:text-paper dark:hover:bg-white/10 dark:focus-visible:ring-paper",
                         )}
                       >
-                        <AnswerMark value={value} tone="idle" />
                         {label}
-                        <kbd
-                          aria-hidden="true"
-                          className="ml-auto hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-meta font-normal text-muted-foreground sm:inline-block dark:border-white/10 dark:bg-white/10 dark:text-mist"
-                        >
-                          {keys[0].toUpperCase()}
-                        </kbd>
                       </button>
                     );
                   })}

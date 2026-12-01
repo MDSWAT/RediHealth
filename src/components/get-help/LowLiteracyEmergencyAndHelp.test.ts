@@ -4,10 +4,12 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
+  MEDIATOR_HELP_TOPICS,
   QUICK_HELP_TOPICS,
   buildRequestDescription,
   normalizeHelpPhone,
 } from "@/components/get-help/RequestHelpForm";
+import { MediatorRequestModal } from "@/components/health-assistant/MediatorRequestModal";
 import { signsAudioCopy } from "@/components/emergency/EmergencySignsModal";
 import NotFound from "@/app/not-found";
 import { LanguageContext } from "@/lib/i18n/language-context";
@@ -158,10 +160,15 @@ describe("P44: get-help mediator mode & mediatori request link", () => {
     expect(enMediatorHtml).toContain("Ask a health mediator for help");
     expect(enMediatorHtml).toContain("Tell us briefly what you need. A health mediator will call you.");
     expect(enMediatorHtml).not.toContain("Ask a person for help");
+    expect(enMediatorHtml).toContain("data-mediator-trigger");
+    expect(enMediatorHtml).toContain("Quick mediator callback");
+    expect(enMediatorHtml).toContain(MEDIATOR_HELP_TOPICS.en[0].label);
+    expect(enMediatorHtml.indexOf("<form")).toBeLessThan(enMediatorHtml.indexOf("<aside"));
 
     const enDefaultHtml = renderMode("en");
     expect(enDefaultHtml).toContain("Ask a person for help");
     expect(enDefaultHtml).not.toContain("Ask a health mediator for help");
+    expect(enDefaultHtml).toContain("max-lg:order-first");
 
     for (const lang of LANGS) {
       const { getHelpPage } = translations[lang];
@@ -169,10 +176,34 @@ describe("P44: get-help mediator mode & mediatori request link", () => {
       expect(getHelpPage.mediatorHeroParagraph.length).toBeGreaterThan(10);
       expect(getHelpPage.mediatorHeroTitle).not.toContain("&");
       expect(getHelpPage.mediatorHeroParagraph).not.toContain("&");
+      expect(MEDIATOR_HELP_TOPICS[lang]).toHaveLength(5);
+      for (const topic of MEDIATOR_HELP_TOPICS[lang]) {
+        expect(topic.text.length).toBeGreaterThanOrEqual(20);
+        expect(topic.label).not.toContain("&");
+        expect(startsUpper(topic.label)).toBe(true);
+      }
       const html = renderMode(lang, "mediator");
       expect(html).toContain(getHelpPage.mediatorHeroTitle);
       expect(html).toContain(getHelpPage.mediatorHeroParagraph);
     }
+
+    const modalSrc = read("components/health-assistant/MediatorRequestModal.tsx");
+    expect(modalSrc).toContain("<dialog");
+    expect(modalSrc).toContain("showModal");
+    expect(modalSrc).toContain("SUPPORTED_COUNTRIES");
+    expect(modalSrc).not.toContain("Privacy Policy");
+    const modalHtml = renderToStaticMarkup(
+      createElement(
+        LanguageContext.Provider,
+        { value: { lang: "en", setLang: () => {}, t: translations.en } },
+        createElement(
+          RecaptchaProvider as ComponentType<{ enabled: boolean }>,
+          { enabled: false },
+          createElement(MediatorRequestModal, { defaultScenario: "test" }),
+        ),
+      ),
+    );
+    expect(modalHtml).toContain("Ask a health mediator");
 
     expect(translations.sq.getHelpPage.mediatorHeroTitle).toContain("mediator");
     expect(translations.sq.getHelpPage.mediatorHeroTitle).not.toContain("ndërmjetës");

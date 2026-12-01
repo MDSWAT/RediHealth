@@ -85,11 +85,11 @@ export function ConsultationVitalsStreamOverlay({
   if (!telemetry) return null;
 
   const number = (value: number | null | undefined, digits = 0) =>
-    value == null ? "—" : formatPanelNumber(value, locale, digits);
+    value == null ? "–" : formatPanelNumber(value, locale, digits);
   const bp =
     telemetry.bloodPressureSystolic != null || telemetry.bloodPressureDiastolic != null
       ? `${number(telemetry.bloodPressureSystolic)}/${number(telemetry.bloodPressureDiastolic)}`
-      : "—";
+      : "–";
   const readings = [
     { label: t.bp, value: bp, unit: "mmHg" },
     { label: t.pulse, value: number(telemetry.pulseBpm), unit: "bpm" },

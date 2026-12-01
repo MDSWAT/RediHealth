@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { FeedbackDashboard } from "@/components/panel/FeedbackDashboard";
-import { hasControlDatabase } from "@/lib/database";
+import { countAttentionRequests } from "@/lib/data/requests";
+import { hasControlDatabase, isCountryConfigured } from "@/lib/database";
 import { createPageMetadata } from "@/lib/i18n/page-metadata";
 import { withRequestLangPrefix } from "@/lib/i18n/server-routing";
 import { listPlatformFeedback, type PlatformFeedbackItem } from "@/lib/platform-feedback";
@@ -24,6 +25,9 @@ export default async function PlatformFeedbackPage() {
 
   let databaseAvailable = hasControlDatabase();
   let items: PlatformFeedbackItem[] = [];
+  const pendingRequestsCount = isCountryConfigured(workerContext.country)
+    ? await countAttentionRequests(workerContext.country).catch(() => 0)
+    : 0;
 
   if (databaseAvailable) {
     try {
@@ -43,6 +47,7 @@ export default async function PlatformFeedbackPage() {
       isAdmin={workerContext.isAdmin}
       isSuperAdmin={workerContext.isSuperAdmin}
       databaseAvailable={databaseAvailable}
+      pendingRequestsCount={pendingRequestsCount}
     />
   );
 }

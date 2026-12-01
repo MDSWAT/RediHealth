@@ -6,6 +6,7 @@ import type { WorkerItem } from "@/lib/types/worker";
 import { AdminShell } from "./AdminShell";
 import { WorkersTable } from "./WorkersTable";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { crmTranslations } from "@/lib/i18n/crm-translations";
 import { langToLocale, panelTranslations } from "@/lib/i18n/panel-translations";
 import { normalizePatientsFromApi, normalizeWorkersFromApi } from "@/lib/api-normalizers";
 
@@ -33,29 +34,42 @@ export function WorkersDashboard({
   const { lang } = useLanguage();
   const locale = langToLocale[lang];
   const t = panelTranslations[lang].workersDashboard;
+  const crm = crmTranslations[lang];
   const [workers, setWorkers] = useState<WorkerItem[]>(initialWorkers);
   const [patients, setPatients] = useState<PatientItem[]>(initialPatients);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   async function handleRefresh() {
     setIsRefreshing(true);
+    setRefreshError(null);
     try {
       const [wRes, pRes] = await Promise.all([
         fetch("/api/workers"),
         fetch("/api/patients?view=assignment&limit=100"),
       ]);
 
+      let failed = false;
       if (wRes.ok) {
-        const wData = (await wRes.json()) as { workers?: unknown };
+        const wData = (await wRes.json().catch(() => ({}))) as { workers?: unknown };
         setWorkers(normalizeWorkersFromApi(wData.workers));
+      } else {
+        failed = true;
       }
 
       if (pRes.ok) {
-        const pData = (await pRes.json()) as { patients?: unknown };
+        const pData = (await pRes.json().catch(() => ({}))) as { patients?: unknown };
         setPatients(normalizePatientsFromApi(pData.patients));
+      } else {
+        failed = true;
+      }
+
+      if (failed) {
+        setRefreshError(crm.loadError);
       }
     } catch (err) {
       console.error("Failed to refresh workers data", err);
+      setRefreshError(crm.loadError);
     } finally {
       setIsRefreshing(false);
     }
@@ -127,6 +141,22 @@ export function WorkersDashboard({
               </dl>
             ) : null}
           </header>
+
+          {refreshError ? (
+            <div
+              role="alert"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-[#b91c1c] dark:text-[#ffb4b4]"
+            >
+              <span>{refreshError}</span>
+              <button
+                type="button"
+                onClick={() => setRefreshError(null)}
+                className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold underline underline-offset-2 hover:no-underline"
+              >
+                {crm.close}
+              </button>
+            </div>
+          ) : null}
 
           {!databaseAvailable ? (
             <p

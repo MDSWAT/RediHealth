@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "crypto";
 import { NextResponse } from "next/server";
+import { DEFAULT_LANG, isSupportedLang, withLangPrefix } from "@/lib/i18n/routing";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getSiteUrl } from "@/lib/site-url";
 import { text } from "@/lib/text";
@@ -52,18 +53,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Data sau ora programării nu este validă." }, { status: 400 });
     }
 
-    if (!/^\+?\d{9,15}$/.test(cleanPhone)) {
+    if (!/^\+?\d{8,15}$/.test(cleanPhone)) {
       return NextResponse.json(
         { error: "Numărul de telefon introdus nu este valid." },
         { status: 400 },
       );
     }
 
+    const rawLang = text(body?.lang);
+    const lang = isSupportedLang(rawLang) ? rawLang : DEFAULT_LANG;
+
     // The short code is only a human-readable reference. The room itself is unguessable,
     // so knowing or guessing a booking code never lets someone into another person's call.
     const bookingCode = `RD-${randomInt(1000, 10000)}`;
     const magicRoomId = `telemed-${randomUUID()}`;
-    const magicLink = `${getSiteUrl()}/medic-online/meet/${magicRoomId}`;
+    const magicLink = `${getSiteUrl()}${withLangPrefix(`/medic-online/meet/${magicRoomId}`, lang)}`;
 
     const formattedDate = appointmentDate.toLocaleDateString("ro-RO", {
       weekday: "long",

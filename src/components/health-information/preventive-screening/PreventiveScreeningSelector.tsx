@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { LazyMotion, domAnimation } from "motion/react";
 import type { Lang } from "@/lib/i18n/translations";
+import { withLangPrefix } from "@/lib/i18n/routing";
 import { cn } from "@/lib/cn";
 import {
   SCREENING_RECOMMENDATIONS,
@@ -18,20 +20,41 @@ interface PreventiveScreeningSelectorProps {
   className?: string;
 }
 
+export interface ScreeningSelectorUiCopy {
+  needAppointmentFor: string;
+  reminderOnlyNote: string;
+  bookWithMediator: string;
+  mediatorHelper: string;
+  details: string;
+  remove: string;
+  step: string;
+  tabsLabel: string;
+  quote: [string, string];
+}
+
 /** Interface words that are not in the screening copy. */
-const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: string; tabsLabel: string; quote: [string, string] }> = {
+export const SCREENING_UI: Record<Lang, ScreeningSelectorUiCopy> = {
   ru: {
     quote: ["“", "”"],
-    inPlan: "В моем списке",
+    needAppointmentFor: "Мне нужно записаться на: {title}",
+    reminderOnlyNote:
+      "Это только личное напоминание. Отметка обследования не записывает вас на приём к врачу.",
+    bookWithMediator: "Запись через медиатора",
+    mediatorHelper:
+      "Медицинский медиатор может бесплатно помочь вам записаться на выбранные обследования.",
     details: "Почему это важно и что спросить у врача",
-    remove: "Удалить из списка",
-    step: "Шаг {n} из {total}",
+    remove: "Удалить из напоминаний",
+    step: "Шаг {n} из {total}",
     tabsLabel: "Профилактические проверки",
   },
-
   ro: {
     quote: ["„", "”"],
-    inPlan: "În lista mea",
+    needAppointmentFor: "Trebuie să fac programare pentru: {title}",
+    reminderOnlyNote:
+      "Aceasta este doar o listă personală de reamintire. Bifarea unui control nu face o programare medicală.",
+    bookWithMediator: "Programare cu un mediator",
+    mediatorHelper:
+      "Un mediator sanitar te poate ajuta gratuit să faci programarea pentru controalele bifate.",
     details: "De ce contează și ce îl întrebi pe medic",
     remove: "Scoate din listă",
     step: "Pasul {n} din {total}",
@@ -39,7 +62,12 @@ const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: 
   },
   en: {
     quote: ["“", "”"],
-    inPlan: "On my list",
+    needAppointmentFor: "I need to book an appointment for: {title}",
+    reminderOnlyNote:
+      "Personal reminder only. Ticking a check-up does not book a medical appointment.",
+    bookWithMediator: "Book with a mediator",
+    mediatorHelper:
+      "A community health mediator can help you book these check-ups for free.",
     details: "Why it matters and what to ask your doctor",
     remove: "Remove from list",
     step: "Step {n} of {total}",
@@ -47,7 +75,12 @@ const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: 
   },
   sq: {
     quote: ["«", "»"],
-    inPlan: "Në listën time",
+    needAppointmentFor: "Duhet të caktoj takim për: {title}",
+    reminderOnlyNote:
+      "Vetëm listë personale kujtese. Shënimi i një kontrolli nuk cakton një takim mjekësor.",
+    bookWithMediator: "Cakto me një mediator",
+    mediatorHelper:
+      "Një mediator shëndetësor mund të të ndihmojë falas të caktosh takimet për kontrollet e zgjedhura.",
     details: "Pse ka rëndësi dhe çfarë të pyesësh mjekun",
     remove: "Hiqe nga lista",
     step: "Hapi {n} nga {total}",
@@ -55,7 +88,12 @@ const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: 
   },
   it: {
     quote: ["«", "»"],
-    inPlan: "Nella mia lista",
+    needAppointmentFor: "Devo prenotare un appuntamento per: {title}",
+    reminderOnlyNote:
+      "Solo promemoria personale. Spuntare un controllo non prenota un appuntamento medico.",
+    bookWithMediator: "Prenota con un mediatore",
+    mediatorHelper:
+      "Un mediatore sanitario può aiutarti gratis a prenotare i controlli segnati.",
     details: "Perché conta e cosa chiedere al medico",
     remove: "Togli dalla lista",
     step: "Passo {n} di {total}",
@@ -63,7 +101,12 @@ const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: 
   },
   hr: {
     quote: ["„", "”"],
-    inPlan: "Na mojem popisu",
+    needAppointmentFor: "Trebam dogovoriti termin za: {title}",
+    reminderOnlyNote:
+      "Samo osobni podsjetnik. Označavanje pregleda ne zakazuje liječnički termin.",
+    bookWithMediator: "Dogovori s medijatorom",
+    mediatorHelper:
+      "Zdravstveni medijator može ti besplatno pomoći dogovoriti označene preglede.",
     details: "Zašto je važno i što pitati liječnika",
     remove: "Ukloni s popisa",
     step: "Korak {n} od {total}",
@@ -71,13 +114,20 @@ const UI: Record<Lang, { inPlan: string; details: string; remove: string; step: 
   },
   rom: {
     quote: ["„", "”"],
-    inPlan: "And-i miri lista",
+    needAppointmentFor: "Trubul te kerav programacia vash: {title}",
+    reminderOnlyNote:
+      "Numa personalo lil te les sama. O semnosarimos chi kerel programacia ko doktori.",
+    bookWithMediator: "Programacia le mediatorea",
+    mediatorHelper:
+      "Jekh sastipnasko mediatoro shaj azhutil tut bi lovengo te keres programacia vash le alosarde dikhimata.",
     details: "Sostar si importanto thaj so te phushes le doktores",
     remove: "Inkal katar i lista",
     step: "Paso {n} katar {total}",
     tabsLabel: "Anglune dikhimata",
   },
 };
+
+const UI = SCREENING_UI;
 
 /* The plan is remembered on this device. Read through an external store so the first
    client render matches the server (empty plan) and saved items appear right after. */
@@ -224,7 +274,7 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
       <div
         role="tablist"
         aria-label={ui.tabsLabel}
-        className="flex items-center gap-5 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-6 print:hidden"
+        className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-6 sm:border-b sm:border-border print:hidden"
       >
         {tabs.map((tab) => {
           const selected = activeTab === tab.key;
@@ -243,10 +293,10 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
               onClick={() => setActiveTab(tab.key)}
               onKeyDown={onTabKeyDown}
               className={cn(
-                "-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2.5 pt-2 text-left text-body font-semibold leading-snug transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 py-2 text-left text-body font-semibold leading-snug transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:-mb-px sm:rounded-none sm:border-0 sm:border-b-2 sm:bg-transparent sm:px-1 sm:pb-2.5 sm:pt-2",
                 selected
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                  ? "border-foreground bg-surface-subtle text-foreground sm:border-foreground sm:bg-transparent"
+                  : "border-border-control bg-card text-muted-foreground hover:border-foreground/35 hover:text-foreground sm:border-transparent sm:bg-transparent sm:hover:text-foreground",
               )}
             >
               <span>{tab.label}</span>
@@ -299,6 +349,14 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
               </fieldset>
             </div>
 
+            {/* Reminder disclaimer */}
+            <p
+              data-testid="screening-reminder-disclaimer"
+              className="rounded-lg border border-border bg-surface-subtle/60 px-4 py-3 text-meta text-muted-foreground print:hidden"
+            >
+              {ui.reminderOnlyNote}
+            </p>
+
             {/* Checks */}
             {filteredInvestigations.length === 0 ? (
               <p className="border-t border-border pt-6 text-body text-muted-foreground">{copy.noResultsMessage}</p>
@@ -307,29 +365,10 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
                 {filteredInvestigations.map((inv) => {
                   const isChecked = checkedIds.includes(inv.id);
                   const checkboxId = `${id}-plan-${inv.id}`;
+                  const reminderLabel = ui.needAppointmentFor.replace("{title}", inv.title);
                   return (
                     <li key={inv.id} className="py-5 break-inside-avoid">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                        <h4 className="text-body font-bold leading-snug text-foreground">{inv.title}</h4>
-                        <label
-                          htmlFor={checkboxId}
-                          className={cn(
-                            "inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2.5 self-start rounded-lg border px-3.5 py-2 text-body font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] print:hidden",
-                            isChecked
-                              ? "border-foreground bg-surface-subtle text-foreground"
-                              : "border-border bg-card text-foreground hover:bg-surface-subtle/50",
-                          )}
-                        >
-                          <input
-                            id={checkboxId}
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleCheck(inv.id)}
-                            className="h-4 w-4 accent-foreground"
-                          />
-                          {ui.inPlan}
-                        </label>
-                      </div>
+                      <h4 className="text-body font-bold leading-snug text-foreground">{inv.title}</h4>
 
                       <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-meta sm:grid-cols-[max-content_minmax(0,1fr)]">
                         <dt className="font-medium text-muted-foreground">{copy.frequencyLabel}</dt>
@@ -340,7 +379,35 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
                         <dd className="text-foreground">{inv.preparation}</dd>
                       </dl>
 
-                      <details className="group mt-3">
+                      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between print:hidden">
+                        <label
+                          htmlFor={checkboxId}
+                          className={cn(
+                            "inline-flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-body font-medium leading-snug transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                            isChecked
+                              ? "border-sapphire bg-sapphire-soft/55 text-foreground"
+                              : "border-border bg-card text-foreground hover:border-sapphire/50 hover:bg-surface-subtle/50",
+                          )}
+                        >
+                          <input
+                            id={checkboxId}
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleCheck(inv.id)}
+                            className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-sapphire)]"
+                          />
+                          <span>{reminderLabel}</span>
+                        </label>
+
+                        <Link
+                          href={withLangPrefix("/mediatori#solicita", lang)}
+                          className="inline-flex min-h-[44px] shrink-0 items-center self-start whitespace-nowrap rounded-lg px-2 text-body font-semibold text-sapphire underline decoration-sapphire/35 underline-offset-4 transition-colors duration-[var(--dur-fast)] hover:decoration-sapphire focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+                        >
+                          {ui.bookWithMediator}
+                        </Link>
+                      </div>
+
+                      <details className="group mt-2.5">
                         <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-body font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground [&::-webkit-details-marker]:hidden print:hidden">
                           {ui.details}
                           <ChevronDownIcon className="h-4 w-4 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out-calm)] group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -457,29 +524,40 @@ export function PreventiveScreeningSelector({ lang, className = "" }: Preventive
 
         {activeTab === "checklist" && (
           <div className="border-t border-border pt-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1">
                 <h4 className="text-body font-bold text-foreground">{copy.checklistTitle}</h4>
-                <p className="mt-0.5 text-body text-muted-foreground">
+                <p className="text-body text-muted-foreground">
                   {checkedIds.length > 0
                     ? copy.checklistCounter
                         .replace("{completed}", String(checkedInvestigations.length))
                         .replace("{total}", String(copy.investigations.length))
                     : copy.checklistSubtitle}
                 </p>
+                <p className="text-meta text-muted-foreground print:hidden">
+                  {ui.reminderOnlyNote} {ui.mediatorHelper}
+                </p>
               </div>
-              {checkedInvestigations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0 self-start print:hidden">
                 <Button
-                  type="button"
-                  variant="outline"
+                  href={withLangPrefix("/mediatori#solicita", lang)}
+                  variant="action"
                   size="md"
-                  onClick={handlePrintChecklist}
-                  className="shrink-0 self-start print:hidden"
                 >
-                  <PrinterIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {copy.printChecklistButton}
+                  <span>{ui.bookWithMediator}</span>
                 </Button>
-              )}
+                {checkedInvestigations.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={handlePrintChecklist}
+                  >
+                    <PrinterIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{copy.printChecklistButton}</span>
+                  </Button>
+                )}
+              </div>
             </div>
 
             {checkedInvestigations.length === 0 ? (

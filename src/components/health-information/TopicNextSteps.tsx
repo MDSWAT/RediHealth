@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { UsersIcon } from "@/components/ui/icons";
+import { PinIcon, UsersIcon } from "@/components/ui/icons";
+import { findHelpLinks } from "@/lib/i18n/find-help-links";
 import { withLangPrefix } from "@/lib/i18n/routing";
 import type { Lang } from "@/lib/i18n/translations";
 import { MedicalSafetyDisclaimer } from "./MedicalSafetyDisclaimer";
@@ -80,15 +81,26 @@ export function TopicNextSteps({ lang, className = "" }: TopicNextStepsProps) {
           </h2>
           <p className="mt-1.5 text-body text-muted-foreground">{copy.description}</p>
         </div>
-        <Button
-          href={withLangPrefix("/mediatori#solicita", lang)}
-          variant="outline"
-          size="lg"
-          className="w-full shrink-0 whitespace-nowrap sm:w-auto"
-        >
-          <UsersIcon className="h-4 w-4 shrink-0 text-sapphire dark:text-sapphire-border" aria-hidden="true" />
-          <span>{copy.buttonText}</span>
-        </Button>
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <Button
+            href={withLangPrefix("/mediatori#solicita", lang)}
+            variant="outline"
+            size="lg"
+            className="w-full shrink-0 whitespace-nowrap sm:w-auto"
+          >
+            <UsersIcon className="h-4 w-4 shrink-0 text-sapphire dark:text-sapphire-border" aria-hidden="true" />
+            <span>{copy.buttonText}</span>
+          </Button>
+          <Button
+            href={withLangPrefix("/find-help", lang)}
+            variant="outline"
+            size="lg"
+            className="w-full shrink-0 whitespace-nowrap sm:w-auto"
+          >
+            <PinIcon className="h-4 w-4 shrink-0 text-sapphire dark:text-sapphire-border" aria-hidden="true" />
+            <span>{findHelpLinks(lang).nav}</span>
+          </Button>
+        </div>
       </div>
 
       <div className="px-6 py-4 sm:px-8 print:px-0" data-print-guide-section>

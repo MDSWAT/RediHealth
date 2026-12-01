@@ -29,8 +29,21 @@ export type ChromeCopy = {
   liveDoctorSub: string;
   /** Featured AI assistant CTA subtitle inside the mobile menu. */
   aiAssistantSub: string;
-  /** Collapsible settings & account label inside the mobile menu. */
+  /** Collapsible settings and account label inside the mobile menu. */
   moreOptions: string;
+  /** Progressive-disclosure trigger in the desktop navigation bar. */
+  moreTools: string;
+  /** Progressive-disclosure row inside the mobile menu for secondary destinations. */
+  moreToolsAndNews: string;
+  /** Label and subtitle for /health-assistant (doctor and papers guide). */
+  doctorAndPapers: string;
+  doctorAndPapersSub: string;
+  /** Short subtitle for /get-help (ask a person). */
+  askPersonSub: string;
+  /** Streamlined three-column footer headings. */
+  footerCareHeading: string;
+  footerLearnHeading: string;
+  footerAboutHeading: string;
 };
 
 export const chromeCopy: Record<Lang, ChromeCopy> = {
@@ -47,6 +60,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Видеоконсультация",
     aiAssistantSub: "Медицинский гид",
     moreOptions: "Настройки и аккаунт",
+    moreTools: "Все разделы",
+    moreToolsAndNews: "Другие разделы и новости",
+    doctorAndPapers: "Врач и документы",
+    doctorAndPapersSub: "Куда обратиться и какие нужны бумаги",
+    askPersonSub: "Напишите нам, и мы перезвоним",
+    footerCareHeading: "Помощь и врачи",
+    footerLearnHeading: "Знания и сервисы",
+    footerAboutHeading: "О проекте и правила",
   },
 
   ro: {
@@ -62,6 +83,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Consultație video live",
     aiAssistantSub: "Ghid medical",
     moreOptions: "Setări și cont",
+    moreTools: "Mai multe",
+    moreToolsAndNews: "Alte instrumente și știri",
+    doctorAndPapers: "Doctor și acte",
+    doctorAndPapersSub: "Unde să mergi și ce acte îți trebuie",
+    askPersonSub: "Scrie-ne și te sună cineva din echipă",
+    footerCareHeading: "Îngrijire și ajutor",
+    footerLearnHeading: "Învață și verifică",
+    footerAboutHeading: "Despre și legal",
   },
   en: {
     primaryNav: "Main navigation",
@@ -76,6 +105,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Video consultation",
     aiAssistantSub: "Medical guide",
     moreOptions: "Settings and account",
+    moreTools: "More tools",
+    moreToolsAndNews: "More tools and news",
+    doctorAndPapers: "Doctor and documents",
+    doctorAndPapersSub: "Where to go and what papers you need",
+    askPersonSub: "Write to us and someone will call back",
+    footerCareHeading: "Care and help",
+    footerLearnHeading: "Learn and tools",
+    footerAboutHeading: "About and legal",
   },
   sq: {
     primaryNav: "Navigimi kryesor",
@@ -90,6 +127,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Konsultë me video",
     aiAssistantSub: "Udhëzues mjekësor",
     moreOptions: "Cilësimet dhe llogaria",
+    moreTools: "Më shumë",
+    moreToolsAndNews: "Më shumë mjete dhe lajme",
+    doctorAndPapers: "Mjeku dhe dokumentet",
+    doctorAndPapersSub: "Ku të shkosh dhe çfarë dokumentesh duhen",
+    askPersonSub: "Na shkruaj dhe të telefonon ekipi ynë",
+    footerCareHeading: "Kujdes dhe ndihmë",
+    footerLearnHeading: "Mëso dhe kontrollo",
+    footerAboutHeading: "Rreth nesh dhe ligjore",
   },
   it: {
     primaryNav: "Navigazione principale",
@@ -104,6 +149,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Videochiamata live",
     aiAssistantSub: "Guida medica",
     moreOptions: "Impostazioni e account",
+    moreTools: "Altri servizi",
+    moreToolsAndNews: "Altri strumenti e notizie",
+    doctorAndPapers: "Medico e documenti",
+    doctorAndPapersSub: "Dove andare e quali documenti servono",
+    askPersonSub: "Scrivici e ti richiamiamo",
+    footerCareHeading: "Cure e aiuto",
+    footerLearnHeading: "Impara e strumenti",
+    footerAboutHeading: "Info e note legali",
   },
   hr: {
     primaryNav: "Glavna navigacija",
@@ -118,6 +171,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Video konzultacija",
     aiAssistantSub: "Medicinski vodič",
     moreOptions: "Postavke i račun",
+    moreTools: "Više alata",
+    moreToolsAndNews: "Više alata i vijesti",
+    doctorAndPapers: "Liječnik i dokumenti",
+    doctorAndPapersSub: "Kamo ići i koji dokumenti trebaju",
+    askPersonSub: "Javi nam se i netko će te nazvati",
+    footerCareHeading: "Skrb i pomoć",
+    footerLearnHeading: "Uči i alati",
+    footerAboutHeading: "O nama i pravila",
   },
   rom: {
     primaryNav: "Sherutno drom",
@@ -132,6 +193,14 @@ export const chromeCopy: Record<Lang, ChromeCopy> = {
     liveDoctorSub: "Video akharipe",
     aiAssistantSub: "Sastipnasko drom",
     moreOptions: "Setimata thaj konto",
+    moreTools: "Maj but",
+    moreToolsAndNews: "Maj but alatura",
+    doctorAndPapers: "Doktori thaj lila",
+    doctorAndPapersSub: "Kaj te zhas thaj save lila trubun",
+    askPersonSub: "Ramov amenge thaj akharas tut",
+    footerCareHeading: "Zhutimos thaj sastipen",
+    footerLearnHeading: "Sikljov thaj alatura",
+    footerAboutHeading: "Vash amende thaj pravila",
   },
 };
 

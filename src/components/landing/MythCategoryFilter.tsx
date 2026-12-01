@@ -7,13 +7,11 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { m } from "motion/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { MythCategory } from "@/lib/i18n/health-myths";
 import { prefersCalmOrReducedMotion } from "@/lib/comfort-preferences";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { DURATION, EASE_OUT, useCalmReducedMotion } from "@/lib/motion/tokens";
 
 export interface MythCategoryProgress {
   total: number;
@@ -24,7 +22,7 @@ export interface MythCategoryFilterProps {
   categories: MythCategory[];
   activeCategory: string;
   onSelect: (categorySlug: string) => void;
-  /** Per-category totals and answered counts, shown as a rectangular tally chip. */
+  /** Per-category totals and answered counts, shown as plain text beside the category label. */
   progress?: Record<string, MythCategoryProgress>;
   className?: string;
 }
@@ -32,10 +30,8 @@ export interface MythCategoryFilterProps {
 const FADE = "2.5rem";
 
 /**
- * One left-aligned underline band, the same pattern as the section tabs in
- * the guides. It is one row that scrolls sideways, its cut-off edge fading
- * out so every category is reachable cleanly. Its colours are set for the
- * sapphire-soft quiz ground, the only place it is used.
+ * Category filter for the myth quiz: one horizontally scrolling row of 44px controls on phones
+ * and tablets, and a clean vertical list with soft selection plates from lg up (no left accent rail).
  */
 export function MythCategoryFilter({
   categories,
@@ -47,8 +43,6 @@ export function MythCategoryFilter({
   const { t } = useLanguage();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
-  const [marker, setMarker] = useState({ y: 0, h: 0, ready: false });
-  const calmMotion = useCalmReducedMotion();
 
   const measure = useCallback(() => {
     const el = scrollerRef.current;
@@ -58,14 +52,6 @@ export function MythCategoryFilter({
     setEdges((prev) =>
       prev.start === start && prev.end === end ? prev : { start, end },
     );
-    const active = el.querySelector<HTMLElement>("[aria-pressed='true']");
-    if (active) {
-      const y = active.offsetTop;
-      const h = active.offsetHeight;
-      setMarker((prev) =>
-        prev.ready && prev.y === y && prev.h === h ? prev : { y, h, ready: true },
-      );
-    }
   }, []);
 
   useEffect(() => {
@@ -128,17 +114,8 @@ export function MythCategoryFilter({
         role="group"
         aria-label={t.quiz.filterAriaLabel}
         style={maskStyle}
-        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:relative lg:flex-col lg:items-start lg:gap-0 lg:overflow-visible lg:border-l lg:border-sapphire-border/80 lg:pb-0 dark:lg:border-ink-800 [&::-webkit-scrollbar]:hidden"
+        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden"
       >
-        {/* From lg the active rule glides down the list to the chosen category. */}
-        <m.span
-          aria-hidden="true"
-          initial={false}
-          animate={{ y: marker.y, opacity: marker.ready ? 1 : 0 }}
-          transition={calmMotion ? { duration: 0 } : { duration: DURATION.base, ease: EASE_OUT }}
-          style={{ height: marker.h }}
-          className="pointer-events-none absolute top-0 -left-px z-10 hidden w-0.5 bg-foreground lg:block dark:bg-paper"
-        />
         {categories.map((cat) => {
           const isActive = activeCategory === cat.slug;
           const tally = progress?.[cat.slug];
@@ -150,21 +127,22 @@ export function MythCategoryFilter({
               aria-pressed={isActive}
               onClick={() => onSelect(cat.slug)}
               className={cn(
-                "relative flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-(--radius-control) border px-3.5 py-2 text-body transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none lg:-ml-px lg:min-h-10 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-1.5 lg:pl-4 dark:focus-visible:ring-paper",
+                "relative flex min-h-11 shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-(--radius-control) border px-3.5 py-2 text-left text-body transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none lg:w-full dark:focus-visible:ring-paper",
                 isActive
-                  ? "border-sapphire bg-sapphire font-semibold text-paper dark:border-paper dark:bg-paper dark:text-ink-950 lg:border-transparent lg:bg-transparent lg:text-foreground dark:lg:border-transparent dark:lg:bg-transparent dark:lg:text-paper"
-                  : "border-border-control bg-card font-medium text-foreground hover:border-sapphire/40 hover:text-foreground active:text-foreground dark:border-ink-700 dark:bg-ink-900 dark:text-mist dark:hover:border-ink-500 dark:hover:text-paper dark:active:text-paper lg:border-transparent lg:bg-transparent lg:text-muted-foreground dark:lg:border-transparent dark:lg:bg-transparent",
+                  ? "border-sapphire bg-sapphire font-semibold text-paper dark:border-paper dark:bg-paper dark:text-ink-950"
+                  : "border-border-control bg-card font-medium text-foreground hover:border-sapphire/40 hover:bg-sapphire-soft/50 dark:border-white/20 dark:bg-ink-900 dark:text-mist dark:hover:border-white/35 dark:hover:text-paper lg:border-transparent lg:bg-transparent lg:text-muted-foreground lg:hover:bg-card/80 dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-white/10",
               )}
             >
-              {isActive && !marker.ready && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 hidden w-0.5 bg-foreground lg:block dark:bg-paper"
-                />
-              )}
               <span>{cat.label}</span>
               {hasAnswered && tally && (
-                <span className="hidden text-meta font-normal tabular-nums text-sapphire dark:text-sapphire-border lg:inline">
+                <span
+                  className={cn(
+                    "hidden text-meta font-normal tabular-nums lg:inline",
+                    isActive
+                      ? "text-paper/85 dark:text-ink-950/80"
+                      : "text-sapphire dark:text-sapphire-border",
+                  )}
+                >
                   {tally.answered}/{tally.total}
                 </span>
               )}

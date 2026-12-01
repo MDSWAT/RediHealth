@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type SVGProps } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { HealthMyth } from "@/lib/i18n/health-myths";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -15,41 +15,12 @@ export interface QuizFeedbackCardProps {
   focusOnMount?: boolean;
 }
 
-type MarkProps = SVGProps<SVGSVGElement>;
-
 /** Place in the reading order of the verdict: each part follows the one above it by one beat. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
-/** A ringed verdict glyph whose stroke draws itself once, on the frame after it mounts. */
-function DrawnMark({ path, ...props }: MarkProps & { path: string }) {
-  const [drawn, setDrawn] = useState(false);
-
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setDrawn(true));
-    return () => window.cancelAnimationFrame(id);
-  }, []);
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <circle cx="10" cy="10" r="8.25" strokeWidth="1.5" className="opacity-30" />
-      <path d={path} pathLength={1} className={cn("quiz-draw", drawn && "is-drawn")} />
-    </svg>
-  );
-}
-
 /**
- * Crisp editorial reveal under the two answer chips: a self-drawing inline mark beside the
- * verdict, a concise 1–2 sentence explanation, a clean typographic source line, and a single
- * non-wrapping action row pairing the online doctor link with the next button.
+ * Crisp editorial reveal under the two answer choices: a plain-text verdict, a concise
+ * explanation, a clean typographic source line, and a single non-wrapping next button.
  */
 export function QuizFeedbackCard({
   myth,
@@ -69,18 +40,16 @@ export function QuizFeedbackCard({
 
   return (
     <div className="fhs-enter mt-5 border-t border-border/90 pt-5 dark:border-white/15">
-      <div className="flex items-center gap-2.5">
-        <DrawnMark
-          path={isMatch ? "M6 10.4 8.7 13 14 7.4" : "M7 7l6 6M13 7l-6 6"}
-          className={cn(
-            "h-5 w-5 shrink-0",
-            isMatch ? "text-sapphire dark:text-sapphire-border" : "text-foreground dark:text-paper",
-          )}
-        />
-        <p ref={verdictRef} tabIndex={-1} className="text-title font-semibold leading-snug text-foreground outline-none dark:text-paper">
-          {isMatch ? q.correctAnswerTag : myth.statusTag}
-        </p>
-      </div>
+      <p
+        ref={verdictRef}
+        tabIndex={-1}
+        className={cn(
+          "text-title font-semibold leading-snug outline-none",
+          isMatch ? "text-sapphire dark:text-sapphire-border" : "text-foreground dark:text-paper",
+        )}
+      >
+        {isMatch ? q.correctAnswerTag : myth.statusTag}
+      </p>
 
       <p style={step(1)} className="list-in mt-2.5 max-w-(--measure-reading) text-pretty text-body leading-relaxed text-foreground/90 dark:text-paper/90">
         {myth.explanation}

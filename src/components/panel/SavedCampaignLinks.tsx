@@ -140,7 +140,7 @@ function SavedLinkRow({ link, t, number, countryName, onDelete }: SavedLinkRowPr
             {link.content ? (
               <span className="font-normal text-[var(--panel-muted)]">
                 {" "}
-                — {t.variantShort}: {link.content}
+                ({t.variantShort}: {link.content})
               </span>
             ) : null}
           </p>

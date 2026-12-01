@@ -25,6 +25,8 @@ export const calendarCopy = {
   ru: {
     morning: "Утром",
     afternoon: "Днем",
+    evening: "Вечером",
+    night: "Ночью",
     listen: "Слушать",
     stop: "Стоп",
     steps: ["День и время", "Ваш телефон", "Готово"],
@@ -65,6 +67,8 @@ export const calendarCopy = {
   ro: {
     morning: "Dimineața",
     afternoon: "După-amiaza",
+    evening: "Seara",
+    night: "Noaptea",
     listen: "Ascultă",
     stop: "Oprește",
     steps: ["Ziua și ora", "Telefonul tău", "Gata"],
@@ -104,6 +108,8 @@ export const calendarCopy = {
   en: {
     morning: "Morning",
     afternoon: "Afternoon",
+    evening: "Evening",
+    night: "Night",
     listen: "Listen",
     stop: "Stop",
     steps: ["Day and time", "Your phone", "Done"],
@@ -143,6 +149,8 @@ export const calendarCopy = {
   sq: {
     morning: "Paradite",
     afternoon: "Pasdite",
+    evening: "Mbrëmje",
+    night: "Natën",
     listen: "Dëgjo",
     stop: "Ndalo",
     steps: ["Dita dhe ora", "Telefoni yt", "Gati"],
@@ -182,6 +190,8 @@ export const calendarCopy = {
   it: {
     morning: "Mattina",
     afternoon: "Pomeriggio",
+    evening: "Sera",
+    night: "Notte",
     listen: "Ascolta",
     stop: "Ferma",
     steps: ["Giorno e ora", "Il tuo telefono", "Fatto"],
@@ -221,6 +231,8 @@ export const calendarCopy = {
   hr: {
     morning: "Ujutro",
     afternoon: "Poslijepodne",
+    evening: "Navečer",
+    night: "Noću",
     listen: "Poslušaj",
     stop: "Zaustavi",
     steps: ["Dan i vrijeme", "Tvoj telefon", "Gotovo"],
@@ -260,6 +272,8 @@ export const calendarCopy = {
   rom: {
     morning: "Javin",
     afternoon: "Palal mizmeri",
+    evening: "Ratyate",
+    night: "Rati",
     listen: "Ashun",
     stop: "Achav",
     steps: ["Dives thaj chaso", "Cho telefono", "Gata"],
@@ -331,19 +345,31 @@ export function groupTimeSlotsByPeriod(slots: string[]): { morning: string[]; af
   };
 }
 
+/** Splits 24/7 slots into morning (06:00–11:59), afternoon (12:00–17:59), evening (18:00–23:59), and night (00:00–05:59). */
+export function groupTimeSlots24h(slots: string[]): {
+  morning: string[];
+  afternoon: string[];
+  evening: string[];
+  night: string[];
+} {
+  return {
+    morning: slots.filter((slot) => slot >= "06:00" && slot < "12:00"),
+    afternoon: slots.filter((slot) => slot >= "12:00" && slot < "18:00"),
+    evening: slots.filter((slot) => slot >= "18:00" && slot <= "23:59"),
+    night: slots.filter((slot) => slot >= "00:00" && slot < "06:00"),
+  };
+}
+
 /** Forgiving phone input: drops spaces, dots, dashes and brackets. */
 export function normalizeBookingPhone(raw: string): string {
   return raw.trim().replace(/[\s().-]+/g, "");
 }
 
-const AVAILABLE_TIME_SLOTS = [
-  "09:00", "09:20", "09:40",
-  "10:00", "10:20", "10:40",
-  "11:00", "11:20", "11:40",
-  "14:00", "14:20", "14:40",
-  "15:00", "15:20", "15:40",
-  "16:00", "16:20", "16:40",
-  "17:00", "17:20", "17:40",
+export const AVAILABLE_TIME_SLOTS = [
+  "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
+  "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
+  "18:00", "19:00", "20:00", "21:00", "22:00", "23:00",
+  "00:00", "01:00", "02:00", "03:00", "04:00", "05:00",
 ];
 
 // Day and time pickers are one surface of cells split by hairlines (no grid of bordered boxes);
@@ -382,7 +408,7 @@ export function AppointmentBookingCalendar() {
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const movedStep = useRef(false);
 
-  const groupedSlots = groupTimeSlotsByPeriod(AVAILABLE_TIME_SLOTS);
+  const groupedSlots = groupTimeSlots24h(AVAILABLE_TIME_SLOTS);
   const selectedDayObj = days.find((d) => d.isoDate === selectedDate) || days[0];
 
   // After a step change, move focus to the new step's heading so keyboard and screen-reader users follow.
@@ -405,7 +431,7 @@ export function AppointmentBookingCalendar() {
     }
     const normalized = normalizeBookingPhone(data.patientPhone);
     const digits = normalized.replace(/\D/g, "");
-    return normalized.length >= 9 && digits.length >= 9 ? undefined : copy.errorPhone;
+    return normalized.length >= 8 && digits.length >= 8 ? undefined : copy.errorPhone;
   };
 
   const handlePartyChange = (updated: BookingPartyData) => {
@@ -438,7 +464,7 @@ export function AppointmentBookingCalendar() {
   const handleConfirmBooking = async () => {
     const nameError = getFieldError("patientName", partyData);
     const phone = normalizeBookingPhone(partyData.patientPhone);
-    const phoneError = phone.length >= 9 && phone.replace(/\D/g, "").length >= 9 ? undefined : copy.errorPhone;
+    const phoneError = phone.length >= 8 && phone.replace(/\D/g, "").length >= 8 ? undefined : copy.errorPhone;
 
     if (nameError || phoneError) {
       setFieldErrors({ patientName: nameError, patientPhone: phoneError });
@@ -599,7 +625,12 @@ export function AppointmentBookingCalendar() {
                     <span className="text-meta text-muted-foreground">{copy.slotDuration}</span>
                   </div>
 
-                  {([["morning", copy.morning], ["afternoon", copy.afternoon]] as const).map(([period, label]) => (
+                  {([
+                    ["morning", copy.morning],
+                    ["afternoon", copy.afternoon],
+                    ["evening", copy.evening],
+                    ["night", copy.night],
+                  ] as const).map(([period, label]) => (
                     <div key={period} className="mt-4 first:mt-0">
                       <h4 className="mb-2 text-meta font-medium text-muted-foreground">{label}</h4>
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">

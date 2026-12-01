@@ -319,13 +319,14 @@ describe("landing accent roles and one source of copy", () => {
     expect(topics).toContain('withLangPrefix("/health-information", lang)');
   });
 
-  it("simplifies MediatorsSection to one action button to /mediatori#solicita and frames TrustSection commitments in an editorial hairline list", () => {
+  it("routes MediatorsSection cleanly to /mediatori#solicita and /mediatori, and frames TrustSection on an open hairline canvas with calm next-step links", () => {
     const mediators = read("MediatorsSection.tsx");
     const mediatorServices = read("MediatorServices.tsx");
     const hero = read("Hero.tsx");
     const trust = read("TrustSection.tsx");
 
     expect(mediators).toContain('withLangPrefix("/mediatori#solicita", lang)');
+    expect(mediators).toContain('withLangPrefix("/mediatori", lang)');
     expect(mediators).not.toContain("/get-help?mode=mediator");
     expect(mediators).not.toContain("first:border-l-0");
     expect(mediators).toMatch(/overflow-hidden[\s\S]*sm:-ml-3\.5/);
@@ -334,7 +335,11 @@ describe("landing accent roles and one source of copy", () => {
     expect(hero).not.toContain("first:border-l-0");
     expect(hero).not.toContain("hero-pointer-aura");
 
-    expect(trust).toContain("bg-card");
+    expect(trust).not.toContain("bg-card");
+    expect(trust).toContain("border-y border-border/80");
+    expect(trust).toContain('withLangPrefix("/medic-online", lang)');
+    expect(trust).toContain('withLangPrefix("/find-help", lang)');
+    expect(trust).toContain('withLangPrefix("/prescription-review", lang)');
     expect(trust).toContain("bg-sapphire");
     expect(trust).toContain("bg-wellness");
     expect(trust).toContain("bg-amber-care");

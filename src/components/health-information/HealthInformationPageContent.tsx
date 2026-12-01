@@ -6,11 +6,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { translations, type Lang } from "@/lib/i18n/translations";
 import { ArticleListenButton } from "./ArticleListenButton";
+import { HealthArticleBackLink } from "./HealthArticleShell";
 import { HealthInformationTopicGrid } from "./HealthInformationTopicGrid";
 import { DICTIONARY_TAB_LABELS } from "./DictionaryTabs";
 import { RomanesGlossaryContent } from "./RomanesGlossaryDrawer";
 import { DualRegisterGlossaryContent } from "./RomanianDualRegisterGlossary";
 import { TopicNextSteps } from "./TopicNextSteps";
+import { contulMeuCopy } from "@/components/portal/contul-meu-copy";
+import { withLangPrefix } from "@/lib/i18n/routing";
 import { ROMANIAN_MEDICAL_GLOSSARY } from "@/lib/i18n/romanian-medical-glossary";
 import { ROMANES_GLOSSARY_TERMS } from "@/lib/i18n/romanes-glossary";
 import { HealthTopicCategories } from "./HealthTopicCategories";
@@ -185,6 +188,13 @@ export function HealthInformationPageContent(props: HealthInformationPageContent
       <section className="pb-12 sm:pb-16">
         <Container>
           <PageHeader
+            above={
+              <HealthArticleBackLink
+                href={withLangPrefix("/", lang)}
+                label={(contulMeuCopy[lang] ?? contulMeuCopy.ro).backHome}
+                className="mb-0"
+              />
+            }
             title={explorer.title}
             lead={explorer.subtitle}
             actions={
@@ -230,13 +240,7 @@ export function HealthInformationPageContent(props: HealthInformationPageContent
             className="mt-7 sm:mt-8"
           >
             {activeTab === "guides" && (
-              <HealthInformationTopicGrid
-                initialCategory={initialCategory}
-                onOpenDictionary={() => {
-                  setDictSubTab("dictionary");
-                  handleSelectTab("dictionary");
-                }}
-              />
+              <HealthInformationTopicGrid initialCategory={initialCategory} />
             )}
 
             {activeTab === "topics" && (

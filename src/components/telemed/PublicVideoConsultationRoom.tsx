@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { EmergencyDialerGate } from "@/components/emergency/EmergencyDialerGate";
 import { PhoneIcon, StethoscopeIcon } from "@/components/ui/icons";
 import {
   buildJitsiEmbedUrl,
@@ -187,6 +188,7 @@ export function PublicVideoConsultationRoom({ roomId, patientName: patientNamePr
       : copy.encryptedCall;
   const [hasPermissions, setHasPermissions] = useState(false);
   const [callEnded, setCallEnded] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // During the call the room covers the whole screen, so "End call" is always in reach; the page behind stays still.
@@ -306,15 +308,16 @@ export function PublicVideoConsultationRoom({ roomId, patientName: patientNamePr
           <h1 className="truncate text-body font-semibold text-paper">{doctorName ?? copy.callTitle}</h1>
           <p className="truncate text-meta text-mist">{statusSubtitle}</p>
         </div>
-        <a
-          href="tel:112"
+        <button
+          type="button"
+          onClick={() => setDialerOpen(true)}
           aria-label={copy.emergency}
           className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-body font-semibold text-ruby-300 transition-colors duration-[var(--dur-fast)] hover:text-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper/70"
         >
           <PhoneIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="sm:hidden">112</span>
           <span className="hidden sm:inline">{copy.emergency}</span>
-        </a>
+        </button>
       </header>
 
       <main id="main-content" className="relative min-h-0 flex-1 overflow-hidden bg-ink-950">
@@ -333,10 +336,7 @@ export function PublicVideoConsultationRoom({ roomId, patientName: patientNamePr
         data-room-dock
         className="flex shrink-0 items-center justify-between gap-3 border-t border-paper/10 bg-ink-950 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
       >
-        <p className="flex min-w-0 items-center gap-2 text-meta text-mist">
-          <PhoneIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-          <span>{copy.voiceOnly}</span>
-        </p>
+        <p className="min-w-0 text-meta text-mist">{copy.voiceOnly}</p>
         <button
           type="button"
           onClick={() => setCallEnded(true)}
@@ -345,6 +345,7 @@ export function PublicVideoConsultationRoom({ roomId, patientName: patientNamePr
           {copy.endCall}
         </button>
       </div>
+      <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} />
     </div>
   );
 }

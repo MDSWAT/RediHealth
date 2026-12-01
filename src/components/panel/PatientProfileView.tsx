@@ -15,6 +15,7 @@ import { validateTreatmentPlanInput } from "@/lib/validation";
 import { treatmentTranslations } from "@/lib/i18n/treatment-translations";
 import type { FollowupItem, PatientItem, PatientPhoto, TreatmentPlan } from "@/lib/types/patient";
 import { CreatePatientModal } from "./CreatePatientModal";
+import { PanelActionMenu } from "./PanelActionMenu";
 import { PatientTreatmentTab } from "./PatientTreatmentTab";
 import { PatientPhotosTab } from "./PatientPhotosTab";
 import { PatientTimelineTab } from "./PatientTimelineTab";
@@ -73,7 +74,7 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
     setError(""); setSaving(true);
     try {
       const response = await fetch("/api/patients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: patient.id, ...updates }) });
-      if (!response.ok) { const data = await response.json(); setError(data.error || t.error); return false; }
+      if (!response.ok) { const data = (await response.json().catch(() => ({}))) as { error?: string }; setError(data.error || t.error); return false; }
       setPatient((current) => ({ ...current, ...updates })); return true;
     } catch { setError(t.error); return false; } finally { setSaving(false); }
   }
@@ -97,7 +98,7 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
         headers: { "Content-Type": "application/json", [REQUEST_LANG_HEADER]: lang },
         body: JSON.stringify({ title: item.title, patientId: patient.id, followupId: item.id }),
       });
-      const data = await response.json() as {
+      const data = (await response.json().catch(() => ({}))) as {
         error?: string;
         id?: string;
         meetingUrl?: string;
@@ -145,7 +146,7 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
     setSaving(true); setError("");
     try {
       const response = await fetch("/api/patients/send-portal-link", { method: "POST", headers: { "Content-Type": "application/json", [REQUEST_LANG_HEADER]: lang }, body: JSON.stringify({ id: patient.id }) });
-      const data = await response.json();
+      const data = (await response.json().catch(() => ({}))) as { error?: string; email_sent?: boolean };
       if (!response.ok) setError(data.error || t.error); else setNotice(data.email_sent === false ? t.portalWarning : t.saved);
     } catch { setError(t.error); } finally { setSaving(false); }
   }
@@ -225,14 +226,11 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
         <div className="flex flex-wrap items-center gap-2 min-[1200px]:shrink-0 min-[1200px]:justify-end">
           <button type="button" className="crm-button crm-primary whitespace-nowrap" onClick={() => setScheduling(true)}>{t.schedule}</button>
           <button type="button" className="crm-button whitespace-nowrap" onClick={() => setEditing(true)}>{t.edit}</button>
-          <details className="crm-menu">
-            <summary className="crm-button whitespace-nowrap">{t.more}</summary>
-            <div>
-              <button type="button" className="min-h-11 whitespace-nowrap" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setPrinting(true); }}>{t.print}</button>
-              {patient.has_portal_access && <button type="button" className="min-h-11 whitespace-nowrap" disabled={saving} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void sendPortal(); }}>{t.sendPortal}</button>}
-              <button type="button" className="min-h-11 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]" disabled={saving} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); void deletePatient(); }}>{t.delete}</button>
-            </div>
-          </details>
+          <PanelActionMenu label={t.more}>
+            <button type="button" className="min-h-11 whitespace-nowrap" onClick={() => setPrinting(true)}>{t.print}</button>
+            {patient.has_portal_access && <button type="button" className="min-h-11 whitespace-nowrap" disabled={saving} onClick={() => void sendPortal()}>{t.sendPortal}</button>}
+            <button type="button" className="min-h-11 whitespace-nowrap text-[#b91c1c] dark:text-[#ffb4b4]" disabled={saving} onClick={() => void deletePatient()}>{t.delete}</button>
+          </PanelActionMenu>
         </div>
       </div>
     </header>
@@ -258,7 +256,7 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
           <div className="patient-summary-main space-y-5">
             <section className="crm-card">
               <h2>{t.condition}</h2>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--panel-ink)]">{patient.condition_notes || "—"}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--panel-ink)]">{patient.condition_notes || "–"}</p>
               <div className="mt-5 border-t border-[var(--panel-line)] pt-5">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-base font-semibold text-[var(--panel-ink)]">{treatmentTranslations[lang].title}</h3>
@@ -334,7 +332,7 @@ export function PatientProfileView({ initialPatient, isAdmin = false, isRomania 
             <h2 className="!mb-0">{t.medicalHistory}</h2>
             <button type="button" className="crm-button whitespace-nowrap" onClick={() => setEditing(true)}>{t.edit}</button>
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--panel-ink)]">{patient.medical_history || "—"}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--panel-ink)]">{patient.medical_history || "–"}</p>
         </section>
         <PatientTreatmentTab treatmentPlan={treatment} onChangeTreatmentPlan={(plan) => { setTreatment(plan); setTreatmentSaved(false); }} treatmentSavedMsg={treatmentSaved} isSavingTreatment={saving} onSaveTreatmentPlan={saveTreatments} onPendingPhotoChange={handlePendingTreatmentPhoto} />
 

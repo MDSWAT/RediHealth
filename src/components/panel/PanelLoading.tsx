@@ -33,6 +33,7 @@ export default function PanelLoading() {
   const calendar = pathname === "/panel/calendar";
   const title = !pathname ? loading
     : pathname.startsWith("/panel/patients") ? t.patients
+    : pathname.startsWith("/panel/mediator") ? t.fieldWork
     : pathname === "/panel/workers" ? t.workers
     : pathname === "/panel/feedback" ? feedbackCopy.navLabel
     : calendar ? t.calendar

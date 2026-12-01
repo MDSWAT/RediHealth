@@ -243,7 +243,7 @@ export function CreatePatientModal({
         body: JSON.stringify(payload),
       });
 
-      const data = (await response.json()) as {
+      const data = (await response.json().catch(() => ({}))) as {
         error?: string;
         id?: number;
         email_sent?: boolean;
@@ -404,7 +404,7 @@ export function CreatePatientModal({
                   required={!isEditing || Boolean(patient?.county)}
                   value={county}
                   onChange={(event) => setCounty(event.target.value)}
-                  className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 >
                   <option value="">{t.selectCounty}</option>
                   {ROMANIAN_COUNTIES.map((countyName) => <option key={countyName} value={countyName}>{countyName}</option>)}
@@ -422,7 +422,7 @@ export function CreatePatientModal({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder={t.fullNamePh}
-                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
             <div>
@@ -436,7 +436,7 @@ export function CreatePatientModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder={t.phonePh}
-                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm font-display tabular-nums text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base font-display tabular-nums text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
 
@@ -451,7 +451,7 @@ export function CreatePatientModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t.emailPh}
-                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
           </div>
@@ -470,7 +470,7 @@ export function CreatePatientModal({
                 value={conditionNotes}
                 onChange={(e) => setConditionNotes(e.target.value)}
                 placeholder={t.conditionPh}
-                className="w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] p-3 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] p-3 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
           </div>
@@ -478,7 +478,7 @@ export function CreatePatientModal({
           <div>
             <label htmlFor={`${formId}-address`} className="mb-1 block text-xs font-semibold text-[var(--panel-ink)]">{t.address}</label>
             <input id={`${formId}-address`} type="text" value={address} onChange={(event) => setAddress(event.target.value)} placeholder={t.addressPh}
-              className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
           </div>
           <PatientIntakeFields value={intake} onChange={setIntake} disabled={isSubmitting} onBusyChange={setIntakeBusy} />
 
@@ -494,7 +494,7 @@ export function CreatePatientModal({
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
-                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm tabular-nums text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base tabular-nums text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
 
@@ -506,7 +506,7 @@ export function CreatePatientModal({
                 id={`${formId}-gender`}
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               >
                 <option value="">{t.selectGender}</option>
                 <option value="Female">{t.female}</option>
@@ -519,7 +519,7 @@ export function CreatePatientModal({
           <div>
             <label htmlFor={`${formId}-history`} className="mb-1 block text-xs font-semibold text-[var(--panel-ink)]">{t.history}</label>
             <textarea id={`${formId}-history`} rows={3} value={medicalHistory} onChange={(e) => setMedicalHistory(e.target.value)}
-              placeholder={t.historyPh} className="w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] p-3 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              placeholder={t.historyPh} className="w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] p-3 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
           </div>
           </section>
 
@@ -534,7 +534,7 @@ export function CreatePatientModal({
                 id={`${formId}-status`}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as PatientStatus)}
-                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               >
                 <option value="active">{t.activeCare}</option>
                 <option value="inactive">{t.inactive}</option>
@@ -550,7 +550,7 @@ export function CreatePatientModal({
                 id={`${formId}-priority`}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as PatientPriority)}
-                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-sm font-medium text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3.5 py-2 text-base font-medium text-[var(--panel-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               >
                 <option value="critical">{t.pCritical}</option>
                 <option value="high">{t.pHigh}</option>
@@ -592,7 +592,7 @@ export function CreatePatientModal({
                   value={workerSearchQuery}
                   onChange={(event) => setWorkerSearchQuery(event.target.value)}
                   placeholder={wizard.searchTeam}
-                  className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3 py-2 text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 w-full rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3 py-2 text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
                 {workersLoading ? <p role="status" className="text-sm text-[var(--panel-muted)]">{wizard.loadingTeam}</p>
                 : workersError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-[#b91c1c] dark:text-[#ffb4b4]">
@@ -664,7 +664,7 @@ export function CreatePatientModal({
                   [wizard.gps, intake.location ? `${intake.location.latitude.toFixed(6)}, ${intake.location.longitude.toFixed(6)}` : ""],
                 ]).map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs font-medium text-[var(--panel-muted)]">{label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[var(--panel-ink)]">{value || wizard.empty}</dd></div>)}
               </dl>
-              {intake.documents.length > 0 && <div className="mt-4 border-t border-[var(--panel-line)] pt-4"><h4 className="text-xs font-medium text-[var(--panel-muted)]">{wizard.documents} (<span className="font-display tabular-nums">{intake.documents.length}</span>)</h4><ul className="mt-2 divide-y divide-[var(--panel-line)] border-t border-[var(--panel-line)]">{intake.documents.map((document) => <li key={document.id} className="break-words py-2 text-sm text-[var(--panel-ink)]">{document.name} — <span className="text-[var(--panel-muted)]">{document.category === "identity" ? intakeCopy.identity : intakeCopy.medical}</span></li>)}</ul></div>}
+              {intake.documents.length > 0 && <div className="mt-4 border-t border-[var(--panel-line)] pt-4"><h4 className="text-xs font-medium text-[var(--panel-muted)]">{wizard.documents} (<span className="font-display tabular-nums">{intake.documents.length}</span>)</h4><ul className="mt-2 divide-y divide-[var(--panel-line)] border-t border-[var(--panel-line)]">{intake.documents.map((document) => <li key={document.id} className="break-words py-2 text-sm text-[var(--panel-ink)]">{document.name}, <span className="text-[var(--panel-muted)]">{document.category === "identity" ? intakeCopy.identity : intakeCopy.medical}</span></li>)}</ul></div>}
             </section>
           </div>}
         </form>

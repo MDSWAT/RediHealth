@@ -59,6 +59,12 @@ export type AiChatChromeCopy = {
   micUnsupported: string;
   micHint: string;
   extraPrompts: [string, string];
+  quickNav: {
+    label: string;
+    backHome: string;
+    findHelp: string;
+    talkMediator: string;
+  };
 };
 
 export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
@@ -75,6 +81,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "Am tensiunea mare și mă doare capul de azi dimineață",
       "Mă doare stomacul și am greață după masă",
     ],
+    quickNav: {
+      label: "Linkuri utile",
+      backHome: "Înapoi acasă",
+      findHelp: "Găsește ajutor",
+      talkMediator: "Vorbește cu un mediator",
+    },
   },
   en: {
     faqButton: "Common questions",
@@ -89,6 +101,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "My blood pressure is high and I have had a headache since morning",
       "I have stomach pain and nausea after eating",
     ],
+    quickNav: {
+      label: "Helpful links",
+      backHome: "Back to home",
+      findHelp: "Find help",
+      talkMediator: "Talk to a mediator",
+    },
   },
   sq: {
     faqButton: "Pyetje të shpeshta",
@@ -103,6 +121,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "Kam tension të lartë dhe dhimbje koke që nga mëngjesi",
       "Më dhemb stomaku dhe kam të përziera pas ushqimit",
     ],
+    quickNav: {
+      label: "Lidhje të dobishme",
+      backHome: "Kthehu në fillim",
+      findHelp: "Gjej ndihmë",
+      talkMediator: "Fol me një mediator",
+    },
   },
   it: {
     faqButton: "Domande frequenti",
@@ -117,6 +141,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "Ho la pressione alta e mal di testa da stamattina",
       "Ho mal di stomaco e nausea dopo i pasti",
     ],
+    quickNav: {
+      label: "Collegamenti utili",
+      backHome: "Torna alla home",
+      findHelp: "Trova aiuto",
+      talkMediator: "Parla con un mediatore",
+    },
   },
   hr: {
     faqButton: "Česta pitanja",
@@ -131,6 +161,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "Imam visok tlak i glavobolju od jutros",
       "Boli me želudac i imam mučninu nakon jela",
     ],
+    quickNav: {
+      label: "Korisne poveznice",
+      backHome: "Natrag na početnu",
+      findHelp: "Pronađi pomoć",
+      talkMediator: "Razgovaraj s medijatorom",
+    },
   },
   rom: {
     faqButton: "Butivar phuchimata",
@@ -145,6 +181,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "Si man baro rat thaj dukhal man o shero de tehara",
       "Dukhal man o per thaj si man gindipe pala xabe",
     ],
+    quickNav: {
+      label: "Lache phandimata",
+      backHome: "Righ palpal khere",
+      findHelp: "Arakh azhutimos",
+      talkMediator: "De duma mediatoresa",
+    },
   },
   ru: {
     faqButton: "Частые вопросы",
@@ -159,6 +201,12 @@ export const AI_CHAT_CHROME_COPY: Record<Lang, AiChatChromeCopy> = {
       "У меня высокое давление и с утра болит голова",
       "Болит желудок и тошнит после еды",
     ],
+    quickNav: {
+      label: "Полезные ссылки",
+      backHome: "На главную",
+      findHelp: "Найти помощь",
+      talkMediator: "Поговорить с медиатором",
+    },
   },
 };
 

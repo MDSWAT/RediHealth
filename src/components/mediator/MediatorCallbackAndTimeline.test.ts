@@ -353,6 +353,7 @@ describe("/mediatori page layout, accompaniment timeline, and calm patient hero"
       const heroHtml = renderWithProviders(lang, createElement(MediatorPublicHero, { lang }));
       expect(heroHtml).not.toContain("/sign-in");
       expect(heroHtml).not.toContain("/get-help?mode=mediator");
+      expect(heroHtml).toContain(`href="${withLangPrefix("/", lang)}"`);
       expect(heroHtml).toContain('href="#solicita"');
       expect(heroHtml).toContain(heroCopy[lang].ctaCallback);
     }

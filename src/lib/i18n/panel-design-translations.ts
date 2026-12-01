@@ -58,7 +58,7 @@ ru: {
 "commandGroupNav": "Навигация",
 "commandGroupActions": "Действия",
 "commandToggleSidebar": "Переключить боковое меню",
-"commandFooterHint": "Стрелки — выбор, Enter — открыть, Esc — закрыть",
+"commandFooterHint": "Стрелки: выбор, Enter: открыть, Esc: закрыть",
 "syncedLabel": "Синхронизировано",
 "refreshList": "Обновить",
 "refreshingList": "Обновление…",

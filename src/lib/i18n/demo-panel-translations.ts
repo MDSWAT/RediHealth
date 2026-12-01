@@ -8,8 +8,8 @@ export const demoPanelTranslations: Record<Lang, {
   seed: Record<string, string>;
 }> = {
   ru: {
-    title: "Демонстрация панели", notice: "Все данные здесь выдуманные. Изменения остаются в этом браузере. Электронная почта, звонки и видео моделируются, и в реальную базу данных ничего не попадает. Не вводите реальные данные пациента.",
-    role: "Role", mediator: "Посредник", doctor: "Доктор", reset: "Сбросить демо", resetConfirm: "Удалить изменения и восстановить образцы данных?",
+    title: "Демонстрация панели", notice: "Все данные здесь выдуманные и остаются в этом браузере. Письма, звонки и видео имитируются. Не вводите настоящие данные пациентов.",
+    role: "Роль", mediator: "Медиатор", doctor: "Врач", reset: "Сбросить демо", resetConfirm: "Удалить изменения и восстановить образцы данных?",
     exit: "Вернуться на сайт", storageError: "Изменение не было сохранено. Память браузера отключена, заполнена или повреждена. Освободите место или сбросьте демо-версию.",
     resetToContinue: "Сбросьте демо-версию или включите хранилище браузера, чтобы продолжить.", notFound: "Эта страница недоступна для этой роли.", back: "Вернуться к демо",
     video: "Имитация видеозвонка. Никакая камера, микрофон или внешние службы не используются.",
@@ -19,7 +19,7 @@ export const demoPanelTranslations: Record<Lang, {
   },
 
   en: {
-    title: "Panel demo", notice: "All data here is made up. Changes stay in this browser. Emails, calls and video are simulated and nothing reaches the real database. Do not enter real patient details.",
+    title: "Panel demo", notice: "All data here is made up and stays in this browser. Emails, calls and video are simulated. Do not enter actual patient details.",
     role: "Role", mediator: "Mediator", doctor: "Doctor", reset: "Reset demo", resetConfirm: "Delete your changes and restore the sample data?",
     exit: "Back to website", storageError: "The change was not saved. Browser storage is off, full or broken. Free some space or reset the demo.",
     resetToContinue: "Reset the demo or turn on browser storage to continue.", notFound: "This page is not available for this role.", back: "Back to demo",
@@ -29,7 +29,7 @@ export const demoPanelTranslations: Record<Lang, {
     seed: {},
   },
   ro: {
-    title: "Panou demo", notice: "Toate datele de aici sunt inventate. Modificările rămân în acest browser. Emailurile, apelurile și video sunt simulate și nimic nu ajunge în baza de date reală. Nu introduce date reale ale pacienților.",
+    title: "Panou demo", notice: "Toate datele de aici sunt inventate și rămân în acest browser. Emailurile, apelurile și apelurile video sunt simulate. Nu introduce date adevărate ale pacienților.",
     role: "Rol", mediator: "Mediator", doctor: "Medic", reset: "Resetează demo-ul", resetConfirm: "Ștergi modificările și revii la datele de exemplu?",
     exit: "Înapoi la site", storageError: "Modificarea nu a fost salvată. Stocarea browserului e oprită, plină sau stricată. Eliberează spațiu sau resetează demo-ul.",
     resetToContinue: "Resetează demo-ul sau pornește stocarea în browser ca să continui.", notFound: "Pagina nu este disponibilă pentru acest rol.", back: "Înapoi la demo",
@@ -75,7 +75,7 @@ export const demoPanelTranslations: Record<Lang, {
     },
   },
   sq: {
-    title: "Demo e panelit", notice: "Të gjitha të dhënat këtu janë të sajuara. Ndryshimet mbeten në këtë shfletues. Emailet, telefonatat dhe videoja janë simulime dhe asgjë nuk shkon në bazën e vërtetë. Mos shkruaj të dhëna të vërteta pacientësh.",
+    title: "Demo e panelit", notice: "Të gjitha të dhënat këtu janë të sajuara dhe mbeten në këtë shfletues. Emailet, telefonatat dhe videoja janë simulime. Mos shkruaj të dhëna të vërteta pacientësh.",
     role: "Roli", mediator: "Mediator", doctor: "Mjek", reset: "Rinis demon", resetConfirm: "Të fshihen ndryshimet e tua dhe të kthehen të dhënat shembull?",
     exit: "Kthehu te faqja", storageError: "Ndryshimi nuk u ruajt. Hapësira e shfletuesit është e fikur, plot ose e dëmtuar. Liro hapësirë ose rinis demon.",
     resetToContinue: "Rinis demon ose aktivizo hapësirën e shfletuesit për të vazhduar.", notFound: "Kjo faqe nuk është e disponueshme për këtë rol.", back: "Kthehu te demoja",
@@ -121,7 +121,7 @@ export const demoPanelTranslations: Record<Lang, {
     },
   },
   it: {
-    title: "Demo del pannello", notice: "Tutti i dati qui sono inventati. Le modifiche restano in questo browser. Email, chiamate e video sono simulati e nulla arriva al database reale. Non inserire dati reali dei pazienti.",
+    title: "Demo del pannello", notice: "Tutti i dati qui sono inventati e restano in questo browser. Email, chiamate e video sono simulati. Non inserire dati effettivi dei pazienti.",
     role: "Ruolo", mediator: "Mediatore", doctor: "Medico", reset: "Ripristina demo", resetConfirm: "Eliminare le tue modifiche e tornare ai dati di esempio?",
     exit: "Torna al sito", storageError: "La modifica non è stata salvata. La memoria del browser è disattivata, piena o danneggiata. Libera spazio o ripristina la demo.",
     resetToContinue: "Ripristina la demo o attiva la memoria del browser per continuare.", notFound: "Questa pagina non è disponibile per questo ruolo.", back: "Torna alla demo",
@@ -167,7 +167,7 @@ export const demoPanelTranslations: Record<Lang, {
     },
   },
   hr: {
-    title: "Demo panela", notice: "Svi podaci ovdje su izmišljeni. Promjene ostaju u ovom pregledniku. Emailovi, pozivi i video su simulirani i ništa ne stiže u stvarnu bazu podataka. Ne unosi stvarne podatke pacijenata.",
+    title: "Demo panela", notice: "Svi podaci ovdje su izmišljeni i ostaju u ovom pregledniku. Emailovi, pozivi i video su simulirani. Ne unosi stvarne podatke pacijenata.",
     role: "Uloga", mediator: "Zdravstveni medijator", doctor: "Liječnik", reset: "Vrati demo na početno", resetConfirm: "Izbrisati tvoje promjene i vratiti ogledne podatke?",
     exit: "Natrag na stranicu", storageError: "Promjena nije spremljena. Pohrana preglednika je isključena, puna ili oštećena. Oslobodi prostor ili vrati demo na početno.",
     resetToContinue: "Vrati demo na početno ili uključi pohranu preglednika za nastavak.", notFound: "Ova stranica nije dostupna za ovu ulogu.", back: "Natrag na demo",
@@ -213,7 +213,7 @@ export const demoPanelTranslations: Record<Lang, {
     },
   },
   rom: {
-    title: "Demo panelo", notice: "Sa le date kathe si kerde misaleske. Le paruvimata achen and-o kadava browsero. Le emailurya, le telefonurya thaj o video si simulime thaj khanchi na resel and-i chachi baza. Na lekhar chache date e pacientenge.",
+    title: "Demo panelo", notice: "Sa le date kathe si kerde misaleske thaj achen and-o kadava browsero. Le emailurya, le telefonurya thaj o video si simulime. Na lekhar chache date e pacientenge.",
     role: "Rolo", mediator: "Sastipnasko mediatori", doctor: "Doktori", reset: "Irin o demo", resetConfirm: "Koses che paruvimata thaj irines le misaleske date?",
     exit: "Palpale ko sayto", storageError: "O paruvimos na sas arakhlo. O than arakhipnasko and-o browsero si mudardo, pherdo vay phago. Ker than vay irin o demo.",
     resetToContinue: "Irin o demo vay putar o arakhipen and-o browsero te zhas may dur.", notFound: "Kadaya rig nay putardi vash kadava rolo.", back: "Palpale ko demo",

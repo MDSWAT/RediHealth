@@ -298,6 +298,16 @@ export const callbackStarterCopy: Record<Lang, CallbackStarterCopy> = {
   },
 };
 
+const BACK_HOME_LABEL: Record<Lang, string> = {
+  ro: "Înapoi la prima pagină",
+  en: "Back to home",
+  sq: "Kthehu në krye",
+  it: "Torna all'inizio",
+  hr: "Natrag na početnu",
+  rom: "Palpale khere",
+  ru: "На главную",
+};
+
 /** The chosen reason as staff read it in the request (requests are read in Romanian). */
 const REASON_NOTES = ["medic de familie", "acte și asigurare", "altceva"] as const;
 
@@ -606,7 +616,10 @@ export function MediatorCallbackStarter({
             <p className="mt-4 max-w-(--measure-reading) border-t border-border pt-4 text-body text-muted-foreground">
               {copy.successNotice}
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button href={withLangPrefix("/", lang)} variant="action" size="lg">
+                {BACK_HOME_LABEL[lang]}
+              </Button>
               <Button type="button" variant="outline" size="lg" onClick={handleReset}>
                 {copy.sendAnother}
               </Button>
@@ -652,7 +665,7 @@ export function MediatorCallbackStarter({
               <p className="max-w-xs">{copy.fullFormPrompt}</p>
               <Link
                 href={withLangPrefix("/get-help?mode=mediator", lang)}
-                className="hero-focus press-on-dark inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-paper/18 bg-paper/[0.07] px-3.5 py-2 text-meta font-semibold text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-paper/35 hover:bg-paper/[0.14] motion-reduce:transition-none"
+                className="hero-focus press-on-dark inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-paper/18 bg-paper/[0.07] px-3.5 py-2 text-meta font-semibold text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:border-paper/35 hover:bg-paper/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper motion-reduce:transition-none"
               >
                 <span>{copy.fullFormLink}</span>
               </Link>

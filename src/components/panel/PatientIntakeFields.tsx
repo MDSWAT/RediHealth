@@ -115,7 +115,7 @@ export function PatientIntakeFields({ value, onChange, disabled, onBusyChange }:
       {value.has_documents && <div id={`${id}-uploads`} className="space-y-3 pt-1">
         <p id={`${id}-hint`} className="text-xs leading-relaxed text-[var(--panel-muted)]">{t.documentHint}</p>
         <select aria-label={t.documents} disabled={busy} value={category} onChange={(event) => setCategory(event.target.value === "identity" ? "identity" : "medical")}
-          className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3 text-sm text-[var(--panel-ink)]">
+          className="min-h-11 w-full whitespace-nowrap rounded-lg border border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-surface)] px-3 text-base text-[var(--panel-ink)] sm:text-sm">
           <option value="medical">{t.medical}</option><option value="identity">{t.identity}</option>
         </select>
         <label className={`flex min-h-20 items-center justify-center rounded-xl border-2 border-dashed border-[var(--color-border-control,#8a94a6)] bg-[var(--panel-subtle)] p-4 text-sm font-semibold text-primary focus-within:ring-2 focus-within:ring-ring dark:text-[#bad7fa] ${busy ? "opacity-50" : "cursor-pointer hover:bg-[var(--panel-selection)]"}`}>

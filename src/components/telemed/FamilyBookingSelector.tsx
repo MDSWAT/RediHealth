@@ -15,7 +15,7 @@ function useSafeLanguage() {
 
 const familyCopy = {
   ru: {
-    title: "К кому обращен призыв?",
+    title: "Для кого звонок?",
     self: "Для меня",
     family: "Для семьи",
     community: "Для кого-то другого",

@@ -10,12 +10,14 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { getOfflineUiCopy } from "@/lib/i18n/offline-copy";
 import type { Lang } from "@/lib/i18n/translations";
 import { isBrowserOffline } from "@/lib/pwa/use-online-status";
+import { isValidEmail } from "@/lib/text";
 
 type Copy = {
   title: string;
   subtitle: string;
   emailLabel: string;
   emailPlaceholder: string;
+  emailError: string;
   issueLabel: string;
   issuePlaceholder: string;
   messageHint: string;
@@ -28,11 +30,12 @@ type Copy = {
 };
 
 export const copyByLang: Record<Lang, Copy> = {
-ru: {
+  ru: {
     title: "Сообщить о проблеме",
     subtitle: "Расскажите нам, что пошло не так. Наша команда рассмотрит это.",
     emailLabel: "Ваш адрес электронной почты (необязательно)",
     emailPlaceholder: "you@example.com",
+    emailError: "Введите корректный адрес электронной почты или оставьте поле пустым.",
     issueLabel: "Что случилось?",
     issuePlaceholder: "Что вы хотели сделать, и что произошло вместо этого?",
     messageHint: "Минимум 10 символов",
@@ -43,12 +46,12 @@ ru: {
     genericError: "Отчет не был отправлен. Попробуйте еще раз.",
     detailError: "Напишите не менее 10 символов, чтобы мы поняли проблему.",
   },
-
   en: {
     title: "Report a problem",
     subtitle: "Tell us what went wrong. Our team will look at it.",
     emailLabel: "Your email (optional)",
     emailPlaceholder: "you@example.com",
+    emailError: "Enter a valid email address or leave this field empty.",
     issueLabel: "What happened?",
     issuePlaceholder: "What did you want to do, and what happened instead?",
     messageHint: "At least 10 characters",
@@ -64,6 +67,7 @@ ru: {
     subtitle: "Spune-ne ce n-a mers. Echipa noastră se uită.",
     emailLabel: "Emailul tău (opțional)",
     emailPlaceholder: "tu@exemplu.com",
+    emailError: "Scrie o adresă de email validă sau lasă câmpul liber.",
     issueLabel: "Ce s-a întâmplat?",
     issuePlaceholder: "Ce voiai să faci și ce s-a întâmplat de fapt?",
     messageHint: "Minim 10 caractere",
@@ -79,6 +83,7 @@ ru: {
     subtitle: "Na trego çfarë nuk funksionoi. Ekipi ynë do ta shohë.",
     emailLabel: "Emaili yt (nuk është i detyrueshëm)",
     emailPlaceholder: "ti@shembull.com",
+    emailError: "Shkruaj një adresë emaili të vlefshme ose lëre bosh.",
     issueLabel: "Çfarë ndodhi?",
     issuePlaceholder: "Çfarë doje të bëje dhe çfarë ndodhi në fakt?",
     messageHint: "Të paktën 10 karaktere",
@@ -94,6 +99,7 @@ ru: {
     subtitle: "Dicci cosa non ha funzionato. Il nostro team lo controlla.",
     emailLabel: "La tua email (facoltativa)",
     emailPlaceholder: "tu@esempio.com",
+    emailError: "Inserisci un indirizzo email valido o lascia il campo vuoto.",
     issueLabel: "Cosa è successo?",
     issuePlaceholder: "Cosa volevi fare e cosa è successo invece?",
     messageHint: "Almeno 10 caratteri",
@@ -109,6 +115,7 @@ ru: {
     subtitle: "Napiši nam što nije radilo. Naš tim će to provjeriti.",
     emailLabel: "Tvoja adresa e-pošte (nije obvezno)",
     emailPlaceholder: "ti@primjer.hr",
+    emailError: "Upiši valjanu adresu e-pošte ili ostavi polje praznim.",
     issueLabel: "Što se dogodilo?",
     issuePlaceholder: "Što si htio učiniti i što se umjesto toga dogodilo?",
     messageHint: "Najmanje 10 znakova",
@@ -124,6 +131,7 @@ ru: {
     subtitle: "Phen amenge so na kerdili mishto. Amaro timo ka dikhel les.",
     emailLabel: "Cho emailo (nay musay)",
     emailPlaceholder: "tu@misal.com",
+    emailError: "Lekhav ekh chacho emailo vay mukh o than chucho.",
     issueLabel: "So kerdili?",
     issuePlaceholder: "So kamlyan te keres thaj so kerdili chaches?",
     messageHint: "Naj-zalag 10 semnya",
@@ -153,6 +161,13 @@ export function ReportIssuePageContent() {
 
     if (message.trim().length < 10) {
       setError(t.detailError);
+      document.getElementById("report-message")?.focus();
+      return;
+    }
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+      setError(t.emailError);
+      document.getElementById("report-email")?.focus();
       return;
     }
     if (isBrowserOffline()) {
@@ -194,6 +209,7 @@ export function ReportIssuePageContent() {
   const trimmedLength = message.trim().length;
   /** The too-short message sits under the field it is about, and the field is marked invalid. */
   const detailInvalid = error === t.detailError && trimmedLength < 10;
+  const emailInvalid = error === t.emailError && Boolean(email.trim()) && !isValidEmail(email.trim());
 
   return (
     <main id="main-content" className="flex-1 pb-12 sm:pb-16">
@@ -257,13 +273,23 @@ export function ReportIssuePageContent() {
                 inputMode="email"
                 autoComplete="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (error === t.emailError) setError(null);
+                }}
+                aria-invalid={emailInvalid}
+                aria-describedby={emailInvalid ? "report-email-error" : undefined}
                 placeholder={t.emailPlaceholder}
-                className="field-focus min-h-12 w-full rounded-lg border border-border-control bg-background px-3.5 py-2 text-body text-foreground placeholder:text-muted-foreground"
+                className="field-focus min-h-12 w-full rounded-lg border border-border-control bg-background px-3.5 py-2 text-body text-foreground placeholder:text-muted-foreground aria-[invalid=true]:border-primary"
               />
+              {emailInvalid ? (
+                <p id="report-email-error" role="alert" className="swap-in mt-1.5 text-body font-medium text-primary">
+                  {error}
+                </p>
+              ) : null}
             </div>
 
-            {error && error !== t.detailError ? (
+            {error && error !== t.detailError && error !== t.emailError ? (
               <p role="alert" className="swap-in text-body font-semibold text-foreground">
                 {error}
               </p>

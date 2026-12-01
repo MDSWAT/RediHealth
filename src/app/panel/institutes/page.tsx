@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { MedicalInstitutesDashboard } from "@/components/panel/MedicalInstitutesDashboard";
 import { listInstitutesForAdmin } from "@/lib/data/medical-institutes";
-import { hasControlDatabase } from "@/lib/database";
+import { countAttentionRequests } from "@/lib/data/requests";
+import { hasControlDatabase, isCountryConfigured } from "@/lib/database";
 import { withRequestLangPrefix } from "@/lib/i18n/server-routing";
 import { getUserWorkerContext } from "@/lib/worker-auth";
 import { createPageMetadata } from "@/lib/i18n/page-metadata";
@@ -25,6 +26,9 @@ export default async function MedicalInstitutesPage() {
 
   let databaseAvailable = hasControlDatabase();
   let initialData: Awaited<ReturnType<typeof listInstitutesForAdmin>> | null = null;
+  const pendingRequestsCount = isCountryConfigured(workerContext.country)
+    ? await countAttentionRequests(workerContext.country).catch(() => 0)
+    : 0;
 
   if (databaseAvailable) {
     try {
@@ -42,6 +46,7 @@ export default async function MedicalInstitutesPage() {
       userRole={workerContext.role}
       databaseAvailable={databaseAvailable}
       workingCountry={workerContext.country}
+      pendingRequestsCount={pendingRequestsCount}
     />
   );
 }

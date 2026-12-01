@@ -53,6 +53,7 @@ type ComfortCopy = {
   motionLabel: string;
   calmMotionToggle: string;
   calmMotionHelp: string;
+  moreDisplayOptions: string;
   reset: string;
   close: string;
 };
@@ -79,6 +80,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Mișcări pe ecran",
     calmMotionToggle: "Oprește elementele care se mișcă",
     calmMotionHelp: "Oprește animațiile și știrile mobile.",
+    moreDisplayOptions: "Mai multe opțiuni de afișare",
     reset: "Resetează",
     close: "Închide",
   },
@@ -103,6 +105,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Screen motion",
     calmMotionToggle: "Stop moving screen elements",
     calmMotionHelp: "Keeps news and animations still.",
+    moreDisplayOptions: "More display options",
     reset: "Reset settings",
     close: "Close",
   },
@@ -127,6 +130,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Lëvizjet në ekran",
     calmMotionToggle: "Ndalo elementet që lëvizin",
     calmMotionHelp: "Lajmet dhe lëvizjet mbeten të qeta.",
+    moreDisplayOptions: "Më shumë opsione shfaqjeje",
     reset: "Kthe cilësimet",
     close: "Mbyll",
   },
@@ -151,6 +155,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Movimenti sullo schermo",
     calmMotionToggle: "Ferma gli elementi in movimento",
     calmMotionHelp: "Ferma notizie scorrevoli e animazioni.",
+    moreDisplayOptions: "Altre opzioni di visualizzazione",
     reset: "Ripristina tutto",
     close: "Chiudi",
   },
@@ -175,6 +180,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Pokreti na zaslonu",
     calmMotionToggle: "Zaustavi pokretne elemente",
     calmMotionHelp: "Zaustavlja pokrete i traku vijesti.",
+    moreDisplayOptions: "Više opcija prikaza",
     reset: "Vrati zadano",
     close: "Zatvori",
   },
@@ -199,6 +205,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Miškipen pe ekrano",
     calmMotionToggle: "Ačhav so miškisajvel",
     calmMotionHelp: "Ačhavel e animaciye thaj e nevimata.",
+    moreDisplayOptions: "Maj but opciye",
     reset: "Risar setimata",
     close: "Phandav",
   },
@@ -223,6 +230,7 @@ export const COMFORT_COPY: Record<Lang, ComfortCopy> = {
     motionLabel: "Движение на экране",
     calmMotionToggle: "Остановить движущиеся элементы",
     calmMotionHelp: "Отключает анимации и движение.",
+    moreDisplayOptions: "Дополнительные настройки",
     reset: "Сбросить",
     close: "Закрыть",
   },
@@ -267,6 +275,7 @@ export function ComfortMenu({
   const [wideSpacing, setWideSpacing] = useWideSpacing();
   const [readingGuide, setReadingGuide] = useReadingGuide();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : uncontrolledOpen;
@@ -298,23 +307,16 @@ export function ComfortMenu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const sliderId = useId();
+  const moreOptionsId = useId();
 
+  const hasAdvancedComfort =
+    calmMotion || underlineLinks || wideSpacing || readingGuide;
   const isCustomized =
     textScale !== "normal" ||
-    calmMotion ||
     highContrast ||
-    underlineLinks ||
-    wideSpacing ||
-    readingGuide ||
+    hasAdvancedComfort ||
     (voiceAvailable && autoRead);
-  const hasComfortBoost =
-    textScale !== "normal" ||
-    calmMotion ||
-    highContrast ||
-    underlineLinks ||
-    wideSpacing ||
-    readingGuide ||
-    (voiceAvailable && autoRead);
+  const showAdvancedOptions = moreOptionsOpen || hasAdvancedComfort;
 
   useEffect(() => {
     if (!isOpen || variant !== "header") return;
@@ -361,7 +363,7 @@ export function ComfortMenu({
     scaleOptions.findIndex((option) => option.value === textScale),
   );
 
-  const switchOptions: SwitchOption[] = [
+  const primarySwitchOptions: SwitchOption[] = [
     ...(voiceAvailable
       ? [
           {
@@ -394,6 +396,9 @@ export function ComfortMenu({
       Icon: ContrastIcon,
       onToggle: () => setHighContrast(!highContrast),
     },
+  ];
+
+  const advancedSwitchOptions: SwitchOption[] = [
     {
       id: "underline-links",
       label: copy.underlineLinksToggle,
@@ -427,6 +432,73 @@ export function ComfortMenu({
       onToggle: () => setCalmMotion(!calmMotion),
     },
   ];
+
+  const renderSwitchRow = (option: SwitchOption) => {
+    const { Icon } = option;
+    return (
+      <div key={option.id}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={option.checked}
+          onClick={option.onToggle}
+          className={cn(
+            "press-row flex min-h-11 w-full max-w-full items-center justify-between gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:focus-visible:ring-paper",
+            option.checked
+              ? "bg-sapphire/[0.06] dark:bg-white/[0.08]"
+              : "hover:bg-ink-900/[0.035] dark:hover:bg-white/[0.05]",
+          )}
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Icon
+              className={cn(
+                "h-4 w-4 shrink-0 transition-colors duration-(--dur-fast)",
+                option.checked
+                  ? "text-sapphire dark:text-sapphire-border"
+                  : "text-muted-foreground dark:text-mist",
+              )}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  "block text-[0.9375rem] leading-tight",
+                  option.checked
+                    ? "font-semibold text-sapphire dark:text-paper"
+                    : "font-medium text-foreground dark:text-paper",
+                )}
+              >
+                {option.label}
+              </span>
+              {/* Phones: the help line is read out but not shown, so the whole sheet fits on screen. */}
+              <span className="mt-0.5 block text-[0.8125rem] leading-tight text-muted-foreground max-sm:sr-only dark:text-mist">
+                {option.help}
+              </span>
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 transition-colors duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none",
+              CAPSULE_SHAPE,
+              option.checked
+                ? "border border-sapphire bg-sapphire dark:border-sapphire-light dark:bg-sapphire-light"
+                : "border border-border-control bg-muted dark:border-white/35 dark:bg-white/15",
+            )}
+          >
+            {/* The thumb (18px) travels the 38px inner track (20px) cleanly inside the 1px border. */}
+            <span
+              className={cn(
+                "h-4.5 w-4.5 shadow-xs transition-transform duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none",
+                CAPSULE_SHAPE,
+                option.checked ? "translate-x-5 bg-white" : "translate-x-0 bg-foreground/75 dark:bg-white/85",
+              )}
+            />
+          </span>
+        </button>
+      </div>
+    );
+  };
 
   const controlsBody = (
     <div className="space-y-2 text-left">
@@ -463,72 +535,40 @@ export function ComfortMenu({
       </div>
 
       <div className="divide-y divide-ink-900/8 border-t border-ink-900/10 pt-0.5 dark:divide-white/10 dark:border-white/10">
-        {switchOptions.map((option) => {
-          const { Icon } = option;
-          return (
-            <div key={option.id}>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={option.checked}
-                onClick={option.onToggle}
-                className={cn(
-                  "press-row flex min-h-11 w-full max-w-full items-center justify-between gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-(--dur-fast) ease-(--ease-out-calm) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:focus-visible:ring-paper",
-                  option.checked
-                    ? "bg-sapphire/[0.06] dark:bg-white/[0.08]"
-                    : "hover:bg-ink-900/[0.035] dark:hover:bg-white/[0.05]",
-                )}
-              >
-                <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0 transition-colors duration-(--dur-fast)",
-                      option.checked
-                        ? "text-sapphire dark:text-sapphire-border"
-                        : "text-muted-foreground dark:text-mist",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={cn(
-                        "block text-[0.9375rem] leading-tight",
-                        option.checked
-                          ? "font-semibold text-sapphire dark:text-paper"
-                          : "font-medium text-foreground dark:text-paper",
-                      )}
-                    >
-                      {option.label}
-                    </span>
-                    {/* Phones: the help line is read out but not shown, so the whole sheet fits on screen. */}
-                    <span className="mt-0.5 block text-[0.8125rem] leading-tight text-muted-foreground max-sm:sr-only dark:text-mist">
-                      {option.help}
-                    </span>
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 transition-colors duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none",
-                    CAPSULE_SHAPE,
-                    option.checked
-                      ? "border border-sapphire bg-sapphire dark:border-sapphire-light dark:bg-sapphire-light"
-                      : "border border-border-control bg-muted dark:border-white/35 dark:bg-white/15",
-                  )}
-                >
-                  {/* The thumb (18px) travels the 38px inner track (20px) cleanly inside the 1px border. */}
-                  <span
-                    className={cn(
-                      "h-4.5 w-4.5 shadow-xs transition-transform duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none",
-                      CAPSULE_SHAPE,
-                      option.checked ? "translate-x-5 bg-white" : "translate-x-0 bg-foreground/75 dark:bg-white/85",
-                    )}
-                  />
-                </span>
-              </button>
+        {primarySwitchOptions.map(renderSwitchRow)}
+
+        <div>
+          <button
+            type="button"
+            aria-expanded={showAdvancedOptions}
+            aria-controls={moreOptionsId}
+            onClick={() => setMoreOptionsOpen((prev) => !prev)}
+            className="press-row flex min-h-11 w-full max-w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[0.9375rem] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:bg-ink-900/[0.035] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none dark:text-mist dark:hover:bg-white/[0.05] dark:hover:text-paper dark:focus-visible:ring-paper"
+          >
+            <span>{copy.moreDisplayOptions}</span>
+            <ChevronDownIcon
+              className={cn(
+                "h-4 w-4 shrink-0 transition-transform duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
+                showAdvancedOptions && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div
+            id={moreOptionsId}
+            className={cn(
+              "grid transition-[grid-template-rows,opacity] duration-(--dur-fast) ease-(--ease-out-calm) motion-reduce:transition-none",
+              showAdvancedOptions ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            )}
+          >
+            <div className="overflow-hidden" inert={!showAdvancedOptions}>
+              <div className="divide-y divide-ink-900/8 border-t border-ink-900/8 dark:divide-white/10 dark:border-white/10">
+                {advancedSwitchOptions.map(renderSwitchRow)}
+              </div>
             </div>
-          );
-        })}
+          </div>
+        </div>
       </div>
 
       {isCustomized && (
@@ -538,12 +578,10 @@ export function ComfortMenu({
             speechEngine.stop();
             speechEngine.requestClose();
             resetComfortPreferences();
+            setMoreOptionsOpen(false);
             onDone?.();
           }}
-          className={cn(
-            "press-row inline-flex min-h-11 w-full max-w-full items-center justify-center whitespace-nowrap border border-border-control bg-card/80 px-4 text-body font-semibold text-sapphire transition-colors duration-(--dur-fast) motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/20 dark:bg-white/5 dark:text-paper dark:hover:bg-white/10",
-            CAPSULE_SHAPE,
-          )}
+          className="press-row inline-flex min-h-11 w-full max-w-full items-center justify-center whitespace-nowrap rounded-(--radius-control) border border-border-control bg-card/80 px-4 text-body font-semibold text-sapphire transition-colors duration-(--dur-fast) motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/20 dark:bg-white/5 dark:text-paper dark:hover:bg-white/10"
         >
           {copy.reset}
         </button>
@@ -638,7 +676,7 @@ export function ComfortMenu({
         data-header-trigger={showLabel ? "" : undefined}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          capsuleComfortItem(tone === "light", isOpen || hasComfortBoost),
+          capsuleComfortItem(tone === "light", isOpen || isCustomized),
           showLabel
             ? "gap-1.5 px-2.5 text-meta font-semibold max-[359px]:px-2"
             : "w-11",

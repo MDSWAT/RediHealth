@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { AnalyticsDashboard } from "@/components/panel/AnalyticsDashboard";
 import { getAnalyticsSummary, parseRange } from "@/lib/data/analytics";
 import { listCampaignLinks, type SavedCampaignLink } from "@/lib/data/campaign-links";
+import { countAttentionRequests } from "@/lib/data/requests";
+import { isCountryConfigured } from "@/lib/database";
 import { withRequestLangPrefix } from "@/lib/i18n/server-routing";
 import { createPageMetadata } from "@/lib/i18n/page-metadata";
 import { getUserWorkerContext } from "@/lib/worker-auth";
@@ -25,13 +27,23 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/panel/
   }
 
   const range = parseRange((await searchParams).range);
-  const [result, savedLinks] = await Promise.all([
+  const [result, savedLinks, pendingRequestsCount] = await Promise.all([
     getAnalyticsSummary(range),
     loadSavedLinks(),
+    isCountryConfigured(workerContext.country)
+      ? countAttentionRequests(workerContext.country).catch(() => 0)
+      : Promise.resolve(0),
   ]);
 
   return (
-    <AnalyticsDashboard userEmail={userEmail} userRole={workerContext.role} range={range} result={result} savedLinks={savedLinks} />
+    <AnalyticsDashboard
+      userEmail={userEmail}
+      userRole={workerContext.role}
+      range={range}
+      result={result}
+      savedLinks={savedLinks}
+      pendingRequestsCount={pendingRequestsCount}
+    />
   );
 }
 

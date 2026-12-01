@@ -1,8 +1,10 @@
 "use client";
 
+import { useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { ListenButton } from "@/components/ui/ListenButton";
 import { LegalRightsCard } from "@/components/health-assistant/LegalRightsCard";
+import { MediatorRequestModal } from "@/components/health-assistant/MediatorRequestModal";
 import { UniversalDoctorExit } from "@/components/health-assistant/UniversalDoctorExit";
 import { type NavigationScenarioId, useAssistantCopy } from "@/components/health-assistant/assistant-copy";
 import { optionRow, optionTitle, stepHeading, subHeading } from "@/components/health-assistant/step-ui";
@@ -36,6 +38,7 @@ const MEDIATOR_LINK_LABEL: Record<Lang, string> = {
 export function PathwayNavigation({ step, selectedScenario, onSelectScenario }: PathwayNavigationProps) {
   const { nav } = useAssistantCopy();
   const { lang } = useLanguage();
+  const [mediatorModalOpen, setMediatorModalOpen] = useState(false);
 
   if (step === 2) {
     return (
@@ -125,12 +128,27 @@ export function PathwayNavigation({ step, selectedScenario, onSelectScenario }: 
         <h3 className={subHeading}>{nav.mediatorTitle}</h3>
         <p className="mt-1 text-body text-muted-foreground">{nav.mediatorBody}</p>
         {/* The request form on the mediators page; the old pop-up here asked for a Romanian county. */}
-        <Button href={withLangPrefix("/mediatori#solicita", lang)} size="lg" className="mt-4">
+        <Button
+          href={withLangPrefix("/mediatori#solicita", lang)}
+          size="lg"
+          className="mt-4"
+          onClick={(event: MouseEvent<HTMLElement>) => {
+            event.preventDefault();
+            setMediatorModalOpen(true);
+          }}
+        >
           <span>{MEDIATOR_LINK_LABEL[lang]}</span>
         </Button>
       </section>
 
       <UniversalDoctorExit pathway="navigation" summary={nav.summary(scenario.title)} />
+
+      <MediatorRequestModal
+        open={mediatorModalOpen}
+        onOpenChange={setMediatorModalOpen}
+        hideTrigger
+        defaultScenario={scenario.title}
+      />
     </div>
   );
 }

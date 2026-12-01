@@ -16,7 +16,8 @@ import type { OfflineData, OfflineOperation, OfflineSnapshot } from "@/lib/offli
 import { OFFLINE_CACHE_LIMIT } from "@/lib/offline-types";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { PanelRuntimeProvider } from "@/components/panel/PanelRuntime";
+import { PanelLink, PanelRuntimeProvider } from "@/components/panel/PanelRuntime";
+import { panelTranslations } from "@/lib/i18n/panel-translations";
 import { AdminShell, PersistentPanelShell } from "@/components/panel/AdminShell";
 import { WorkerDashboard } from "@/components/panel/WorkerDashboard";
 import { PatientsDashboard } from "@/components/panel/PatientsDashboard";
@@ -115,7 +116,7 @@ function formatClinicalFieldValue(field: string, value: unknown, copy: OfflineCo
         const parts = [rec.date, rec.time, rec.title, rec.status, rec.notes]
           .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
           .map((part) => part.trim());
-        return parts.join(" — ");
+        return parts.join(" - ");
       })
       .filter(Boolean)
       .join("\n");
@@ -134,7 +135,7 @@ function formatClinicalFieldValue(field: string, value: unknown, copy: OfflineCo
         ]
           .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
           .map((part) => part.trim());
-        return parts.join(" — ");
+        return parts.join(" - ");
       })
       .filter(Boolean)
       .join("\n");
@@ -518,6 +519,12 @@ export function OfflineWorkspace() {
             offline: true,
             pathname: `/panel${path === "/" ? "" : path}`,
             navigate,
+            canOpen: (href: string) => {
+              const isDoctor = store.data.identity.role.toLowerCase() === "doctor";
+              if (href === "/panel" || href === "/panel/patients") return true;
+              if (href === "/panel/calendar") return isDoctor;
+              return false;
+            },
             signOut: () => {
               void logout();
             },
@@ -732,9 +739,14 @@ export function OfflineWorkspace() {
     );
   } else {
     content = (
-      <main id="main-content" className="crm-page">
-        <p role="alert">{copy.onlineOnlyPage}</p>
-      </main>
+      <AdminShell {...props} pendingCount={pendingRequestsCount}>
+        <main id="main-content" className="crm-page">
+          <p role="alert">{copy.onlineOnlyPage}</p>
+          <PanelLink href={withLangPrefix("/panel", lang)} className="crm-button mt-4 whitespace-nowrap">
+            {panelTranslations[lang].adminShell.requests}
+          </PanelLink>
+        </main>
+      </AdminShell>
     );
   }
 
@@ -770,7 +782,7 @@ export function OfflineWorkspace() {
               </span>
 
               <span className="hidden text-(--panel-muted) md:inline">
-                {data.identity.workerName}, {data.identity.country} — {copy.expires}{" "}
+                {data.identity.workerName}, {data.identity.country}, {copy.expires}{" "}
                 <span className="tabular-nums font-medium text-(--panel-ink)">
                   {new Date(data.expiresAt).toLocaleDateString(offlineDateLocale[lang])}
                 </span>
@@ -951,7 +963,7 @@ export function OfflineWorkspace() {
               <section className="swap-in space-y-4 border-t border-(--panel-line) pt-4">
                 <div className="space-y-1">
                   <h2 className="text-balance tabular-nums text-body font-semibold text-(--panel-ink)">
-                    {copy.reviewTitle} — {copy.entityLabels[review.op.entity] ?? review.op.entity} #
+                    {copy.reviewTitle}: {copy.entityLabels[review.op.entity] ?? review.op.entity} #
                     {review.op.id}
                   </h2>
                   <p className="text-body text-(--panel-muted)">{copy.reviewBody}</p>

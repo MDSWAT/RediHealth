@@ -45,7 +45,7 @@
 .cabinet-plan-copy, .cabinet-empty-copy { margin-top: 8px; max-width: 60ch; font-size: 0.9375rem; line-height: 1.65; color: var(--panel-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cabinet-overview-grid button { margin-top: auto; transform: translateY(0); }
 .cabinet-overview-grid section > :nth-last-child(2) { margin-bottom: 20px; }
-.cabinet-overview-grid section > :last-child { margin-top: auto; white-space: normal; text-align: left; font-size: 0.875rem; }
+.cabinet-overview-grid section > :last-child { margin-top: auto; text-align: left; font-size: 0.875rem; }
 .cabinet-secondary-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; margin-top: 28px; }
 .cabinet-action-list button { display: flex; width: 100%; min-height: 76px; align-items: center; gap: 12px; padding: 16px 0; text-align: left; border-bottom: 1px solid var(--panel-line); }
 .cabinet-action-list button:first-child { padding-top: 0; }
@@ -99,8 +99,8 @@
   .cabinet-header dl > div { flex-wrap: wrap; }
   .cabinet-overview, .cabinet-content > section:not(.cabinet-overview) { padding: 24px 20px; }
   .cabinet-section-heading h2 { font-size: 1.25rem; }
-  .cabinet-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
-  .cabinet-navigation button { flex-direction: column; justify-content: flex-start; gap: 7px; white-space: normal; text-align: center; font-size: 0.8125rem; }
+  .cabinet-navigation { display: flex; flex-direction: row; overflow-x: auto; gap: 8px; }
+  .cabinet-navigation button { flex-shrink: 0; white-space: nowrap; font-size: 0.875rem; }
   .cabinet-nav-count { display: none; }
 }
 .dark :is(.patient-cabinet, .cabinet-entry) { --panel-canvas: #101a28; --panel-surface: #172436; --panel-subtle: #142031; --panel-line: #334356; --panel-ink: #edf3fa; --panel-muted: #afbdcd; --panel-selection: #233a54; }

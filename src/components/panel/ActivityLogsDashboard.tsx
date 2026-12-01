@@ -15,6 +15,7 @@ type ActivityLogsDashboardProps = {
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
   databaseAvailable: boolean;
+  pendingRequestsCount?: number;
 };
 
 function summarizeDetails(details: Record<string, unknown> | null) {
@@ -32,6 +33,7 @@ export function ActivityLogsDashboard({
   isAdmin,
   isSuperAdmin,
   databaseAvailable,
+  pendingRequestsCount = 0,
 }: ActivityLogsDashboardProps) {
   const { lang } = useLanguage();
   const locale = langToLocale[lang];
@@ -131,7 +133,7 @@ export function ActivityLogsDashboard({
         return;
       }
 
-      const data = (await response.json()) as { logs?: ActivityLogItem[] };
+      const data = (await response.json().catch(() => ({}))) as { logs?: ActivityLogItem[] };
       setLogs(Array.isArray(data.logs) ? data.logs : []);
     } catch (error) {
       console.error("Failed to refresh activity logs", error);
@@ -142,7 +144,12 @@ export function ActivityLogsDashboard({
   }
 
   return (
-    <AdminShell userEmail={userEmail} userRole={userRole} isAdmin={isAdmin || isSuperAdmin}>
+    <AdminShell
+      userEmail={userEmail}
+      userRole={userRole}
+      isAdmin={isAdmin || isSuperAdmin}
+      pendingCount={pendingRequestsCount}
+    >
       <main
         id="main-content"
         className="min-h-dvh bg-[var(--panel-surface)] px-4 py-6 pb-24 text-[var(--panel-ink)] sm:px-6 lg:px-8"
@@ -185,7 +192,7 @@ export function ActivityLogsDashboard({
                     onChange={(event) => setSearch(event.target.value)}
                     aria-label={t.searchPlaceholder}
                     placeholder={t.searchPlaceholder}
-                    className="min-h-11 w-full min-w-0 bg-transparent text-sm text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none"
+                    className="min-h-11 w-full min-w-0 bg-transparent text-base text-[var(--panel-ink)] placeholder:text-[var(--panel-muted)] outline-none sm:text-sm"
                   />
                 </label>
 
@@ -196,7 +203,7 @@ export function ActivityLogsDashboard({
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--color-border-control)] dark:border-[var(--panel-line)] bg-[var(--panel-surface)] px-4 text-sm font-medium text-[var(--panel-ink)] transition-colors hover:bg-[var(--panel-selection)] disabled:cursor-default disabled:border-[var(--panel-line)] disabled:bg-[var(--panel-subtle)] disabled:text-[var(--panel-muted)]"
                 >
                   <RefreshIcon
-                    className={`h-4 w-4 shrink-0 ${loading ? "animate-spin" : ""}`}
+                    className={`h-4 w-4 shrink-0 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
                     aria-hidden="true"
                   />
                   <span>{loading ? extra.refreshing : t.refresh}</span>
@@ -296,7 +303,7 @@ export function ActivityLogsDashboard({
                                 {log.actor_name || t.unknownActor}
                               </p>
                               <p className="mt-0.5 text-xs text-[var(--panel-muted)]">
-                                {log.actor_email || "—"}
+                                {log.actor_email || "–"}
                               </p>
                             </td>
                             <td className="px-3 py-3.5 font-medium text-[var(--panel-ink)]">
@@ -307,7 +314,7 @@ export function ActivityLogsDashboard({
                               {log.entity_id ? ` #${log.entity_id}` : ""}
                             </td>
                             <td className="max-w-md px-3 py-3.5 text-xs leading-relaxed text-[var(--panel-muted)]">
-                              <p className="break-words">{summarizeDetails(log.details) || "—"}</p>
+                              <p className="break-words">{summarizeDetails(log.details) || "–"}</p>
                             </td>
                           </tr>
                         ))}
