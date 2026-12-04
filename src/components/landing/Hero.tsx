@@ -43,7 +43,7 @@ export function Hero() {
             <WheelBackdrop placement="hero-top" />
           </div>
 
-          <div className="hero-phone-drift relative z-10">
+          <div className="hero-phone-drift relative z-10 w-full">
             <h1 id="hero-title" className="hero-title max-w-2xl text-balance font-bold text-paper">
               <span className="lg:hidden">
                 <span className="hero-in block [--in:60ms]">{copy.mobileTitle[0]}</span>
@@ -55,36 +55,36 @@ export function Hero() {
             <p className="hero-in mx-auto mt-4 max-w-(--measure-lead) [--in:180ms] text-pretty text-lead text-mist lg:mx-0 lg:mt-5">
               {copy.trustLine}
             </p>
-          </div>
 
-          <div aria-hidden="true" className="hero-mobile-stage h-8 sm:h-10 lg:hidden" />
+            <div aria-hidden="true" className="hero-mobile-stage h-8 sm:h-10 lg:hidden" />
 
-          <div
-            id="triage"
-            className="hero-in relative z-10 w-full scroll-mt-24 [--in:260ms] lg:mt-9 lg:w-auto"
-          >
-            <div className="btn-row flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-              <Button
-                variant="action"
-                size="lg"
-                href={localHref("/health-check", lang)}
-                className="hero-focus min-h-14 justify-center bg-paper! px-7 text-ink-950! shadow-lg shadow-black/25! hover:bg-paper/90! active:bg-paper/80!"
-              >
-                <span>{copy.primaryCta}</span>
-              </Button>
+            <div
+              id="triage"
+              className="hero-in relative z-10 w-full scroll-mt-24 [--in:260ms] lg:mt-9 lg:w-auto"
+            >
+              <div className="btn-row flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                <Button
+                  variant="action"
+                  size="lg"
+                  href={localHref("/health-check", lang)}
+                  className="hero-focus min-h-14 justify-center bg-paper! px-7 text-ink-950! shadow-lg shadow-black/25! hover:bg-paper/90! active:bg-paper/80!"
+                >
+                  <span>{copy.primaryCta}</span>
+                </Button>
 
-              {voiceEnabled && (
-                <ListenButton
-                  uiLang={lang}
-                  autoRead
-                  getText={() =>
-                    [copy.title, copy.trustLine, copy.primaryCta].join(" ")
-                  }
-                  label={panel.listen}
-                  stopLabel={panel.stopListening}
-                  className="hero-focus min-h-14 shrink-0 border-paper/24! bg-paper/[0.06]! text-paper! shadow-none! backdrop-blur-sm hover:border-paper/45! hover:bg-paper/[0.12]! [&_svg]:text-paper!"
-                />
-              )}
+                {voiceEnabled && (
+                  <ListenButton
+                    uiLang={lang}
+                    autoRead
+                    getText={() =>
+                      [copy.title, copy.trustLine, copy.primaryCta].join(" ")
+                    }
+                    label={panel.listen}
+                    stopLabel={panel.stopListening}
+                    className="hero-focus min-h-14 shrink-0 border-paper/24! bg-paper/[0.06]! text-paper! shadow-none! backdrop-blur-sm hover:border-paper/45! hover:bg-paper/[0.12]! [&_svg]:text-paper!"
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

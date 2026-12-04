@@ -410,10 +410,19 @@ describe("hero motion safety", () => {
     expect(intro).not.toMatch(/\b(height|width|top|left|margin|padding|filter)\s*:/);
   });
 
-  it("renders the hero headline visible on first paint with the shared calm ease token and desktop sheet dissolve", () => {
+  it("renders the hero headline visible on first paint with the shared calm ease token and root scroll dissolve", () => {
     expect(heroRules).toMatch(/--hero-ease:\s*var\(--ease-out-calm\)/);
     expect(heroRules).toMatch(/hero-sheet-dissolve/);
+    expect(heroRules).toMatch(/hero-sheet-dissolve[\s\S]*animation-timeline:\s*scroll\(root block\)/);
+    expect(heroRules).not.toMatch(/animation-timeline:\s*--stack-sheet-2/);
     expect(heroRules).not.toMatch(/\.hero-enter|@keyframes\s+hero-enter/);
+
+    // Mobile scroll dissolve wraps both the hero headline and the primary CTA button (#triage).
+    const heroHtml = renderHero("ro");
+    const driftStart = heroHtml.indexOf("hero-phone-drift");
+    const triageAt = heroHtml.indexOf('id="triage"');
+    expect(driftStart).toBeGreaterThan(-1);
+    expect(triageAt).toBeGreaterThan(driftStart);
   });
 
   it("goes static under reduced motion", () => {

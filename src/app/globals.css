@@ -695,17 +695,17 @@ html[data-calm-motion] .hero-parallax-wheel {
 }
 
 /*
- * Desktop: as the next sheet slides up over the hero (StackedSections), the hero's content rises a
- * little and dissolves under the sheet's dimming, and the turning wheel behind it fades with it, so
- * the hand-off reads as one soft dissolve rather than a grey-out. Same timeline as the sheet.
+ * Desktop: as the visitor scrolls past the hero, the hero's headline, CTA button, and turning
+ * wheel rise gently and dissolve on the root scroll timeline so the hand-off to the next band
+ * reads smoothly without sticky sheet trapping.
  */
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: scroll()) {
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
     html:not([data-calm-motion]):not([data-text-scale]) .hero .hero-grid,
     html:not([data-calm-motion]):not([data-text-scale]) .hero .hero-wheel-dissolve {
       animation: hero-sheet-dissolve linear both;
-      animation-timeline: --stack-sheet-2;
-      animation-range: entry 0% entry 90%;
+      animation-timeline: scroll(root block);
+      animation-range: 0 65svh;
     }
   }
 }
