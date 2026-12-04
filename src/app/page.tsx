@@ -50,13 +50,13 @@ export default async function Home() {
             </div>
           </div>
         </StackLayer>
-        <StackLayer>
+        <StackLayer className="bg-sand dark:bg-ink-900">
           <HealthTopics />
         </StackLayer>
-        <StackLayer>
+        <StackLayer className="bg-ink-950">
           <MediatorsSection />
         </StackLayer>
-        <StackLayer>
+        <StackLayer className="bg-background dark:bg-ink-950">
           <TrustSection />
         </StackLayer>
       </StackedSections>

@@ -367,10 +367,10 @@ export function RegionalHealthRibbonClient({
             )}
           </div>
 
-          {/* Row 1 right on phones (refined translucent dark-glass control), solid warm-paper button from md. */}
+          {/* Subtle text hyperlink so the news ribbon does not compete with the hero CTA. */}
           <Link
             href={withLangPrefix(newsBasePath, lang)}
-            className="press-solid order-2 inline-flex min-h-11 shrink-0 max-w-full items-center justify-self-end whitespace-nowrap rounded-(--radius-control) border border-white/18 bg-white/[0.08] px-2.5 text-meta font-semibold text-paper transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950 motion-reduce:transition-none sm:px-3.5 md:order-3 md:border-transparent md:bg-paper md:text-body md:text-ink-950 md:shadow-(--hairline-refraction) md:hover:bg-paper/90"
+            className="press-on-dark -mr-1.5 order-2 inline-flex min-h-11 shrink-0 max-w-full items-center justify-self-end whitespace-nowrap rounded-lg px-1.5 text-meta font-normal text-mist underline decoration-paper/35 underline-offset-4 transition-colors duration-(--dur-fast) ease-(--ease-out-calm) hover:text-paper hover:decoration-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper/70 motion-reduce:transition-none md:order-3"
           >
             <span className="min-w-0 truncate">{copy.viewAllNews}</span>
           </Link>

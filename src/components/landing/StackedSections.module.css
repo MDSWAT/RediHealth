@@ -1,5 +1,16 @@
-/* Clean, non-overlapping landing bands on crisp alternating surfaces across every viewport. */
+/*
+ * Landing stacking sheets.
+ * - Mobile / tablet (< 1024px): natural scrolling (no sticky trapping) with rounded top sheet
+ *   edges and matching bottom clearance on every non-last layer so content is never overlapped.
+ * - Desktop (>= 1024px): each layer holds via off-main-thread `position: sticky` using
+ *   `--stack-top` measured against the live `.site-header` height, while the next rounded sheet
+ *   glides up over it. Explicit ascending z-index, `from`/`to` GPU keyframes, and
+ *   `backface-visibility: hidden` eliminate compositor promotion flashes and flicker.
+ * - Disabled cleanly under prefers-reduced-motion, Calm Motion, large/xl text scale, and print.
+ */
 .stack {
+  position: relative;
+  isolation: isolate;
   background: var(--color-background);
 }
 
@@ -9,4 +20,295 @@
 
 .layer {
   position: relative;
+}
+
+.layer:nth-child(1) {
+  z-index: 1;
+}
+.layer:nth-child(2) {
+  z-index: 2;
+}
+.layer:nth-child(3) {
+  z-index: 3;
+}
+.layer:nth-child(4) {
+  z-index: 4;
+}
+.layer:nth-child(5) {
+  z-index: 5;
+}
+.layer:nth-child(6) {
+  z-index: 6;
+}
+.layer:nth-child(7) {
+  z-index: 7;
+}
+.layer:nth-child(8) {
+  z-index: 8;
+}
+
+/* Phones and tablets (< 1024px): plain scrolling with rounded sheet edges and matching bottom
+   clearance on every non-last sheet so subsequent rounded tops never overlap text or buttons. */
+@media (max-width: 1023px) {
+  .layer:not(:last-child) {
+    padding-bottom: 1.5rem;
+  }
+
+  .layer + .layer {
+    margin-top: -1.5rem;
+    overflow: clip;
+    border-radius: 1.75rem 1.75rem 0 0;
+    box-shadow: 0 -0.75rem 2rem -1rem rgb(8 12 24 / 0.3);
+  }
+
+  .layer + .layer > :first-child {
+    border-top-width: 0;
+  }
+}
+
+/* Desktop (>= 1024px): sticky stacking sheets with flicker-free GPU scroll-driven recession. */
+@media (min-width: 1024px) {
+  .layer {
+    position: sticky;
+    top: var(--stack-top, 0px);
+    isolation: isolate;
+    backface-visibility: hidden;
+  }
+
+  /* Layer 1 (Hero + ribbon): spans full viewport from y = 0; starts receding as soon as Layer 2 rises. */
+  .layer:first-child:not(:last-child) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+
+  /* Intermediate sheets: fill the viewport below the live header and hold briefly before the next card rises. */
+  .layer:not(:first-child):not(:last-child) {
+    --stack-hold: 12svh;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--site-header-h, 4.6875rem));
+    min-height: calc(100dvh - var(--site-header-h, 4.6875rem));
+    margin-bottom: var(--stack-hold);
+  }
+
+  .layer:not(:last-child) > :first-child {
+    flex: 1 0 auto;
+  }
+
+  .layer:not(:last-child) > :only-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .layer + .layer {
+    overflow: clip;
+    border-radius: 2.25rem 2.25rem 0 0;
+    box-shadow: 0 -0.875rem 2.25rem -0.875rem rgb(8 12 24 / 0.34);
+  }
+
+  .layer + .layer > :first-child {
+    border-top-width: 0;
+  }
+
+  @supports (animation-timeline: view()) {
+    .stack {
+      timeline-scope: --stack-sheet-2, --stack-sheet-3, --stack-sheet-4, --stack-sheet-5, --stack-sheet-6, --stack-sheet-7, --stack-sheet-8;
+    }
+
+    /* Keep base selectors at single-class specificity so per-child :nth-child(n) animation-timeline
+       rules always win even when LightningCSS folds longhands into the `animation` shorthand. */
+    .layer {
+      transform-origin: 50% calc(100% - 50svh);
+      will-change: transform;
+      animation: stack-recede linear both;
+      animation-range: entry 0% entry 100%;
+    }
+
+    .layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: var(--color-ink-950);
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+      backface-visibility: hidden;
+      animation: stack-dim linear both;
+      animation-range: entry 0% entry 100%;
+    }
+
+    .layer:nth-child(2) {
+      view-timeline-name: --stack-sheet-2;
+    }
+
+    .layer:nth-child(1) {
+      animation-timeline: --stack-sheet-2;
+    }
+
+    .layer:nth-child(3) {
+      view-timeline-name: --stack-sheet-3;
+    }
+
+    .layer:nth-child(2),
+    .layer:nth-child(2)::after {
+      animation-timeline: --stack-sheet-3;
+    }
+
+    .layer:nth-child(4) {
+      view-timeline-name: --stack-sheet-4;
+    }
+
+    .layer:nth-child(3),
+    .layer:nth-child(3)::after {
+      animation-timeline: --stack-sheet-4;
+    }
+
+    .layer:nth-child(5) {
+      view-timeline-name: --stack-sheet-5;
+    }
+
+    .layer:nth-child(4),
+    .layer:nth-child(4)::after {
+      animation-timeline: --stack-sheet-5;
+    }
+
+    .layer:nth-child(6) {
+      view-timeline-name: --stack-sheet-6;
+    }
+
+    .layer:nth-child(5),
+    .layer:nth-child(5)::after {
+      animation-timeline: --stack-sheet-6;
+    }
+
+    .layer:nth-child(7) {
+      view-timeline-name: --stack-sheet-7;
+    }
+
+    .layer:nth-child(6),
+    .layer:nth-child(6)::after {
+      animation-timeline: --stack-sheet-7;
+    }
+
+    .layer:nth-child(8) {
+      view-timeline-name: --stack-sheet-8;
+    }
+
+    .layer:nth-child(7),
+    .layer:nth-child(7)::after {
+      animation-timeline: --stack-sheet-8;
+    }
+
+    /* Last sheet never gets covered; Hero (first sheet) already dissolves via hero-sheet-dissolve. */
+    .layer:last-child {
+      animation: none;
+      will-change: auto;
+    }
+
+    .layer:first-child::after,
+    .layer:last-child::after {
+      display: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes stack-recede {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+}
+
+@keyframes stack-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.28;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .layer {
+    position: relative;
+    top: auto;
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .layer:not(:last-child),
+  .layer:first-child:not(:last-child),
+  .layer:not(:first-child):not(:last-child) {
+    display: block;
+    min-height: 0;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .layer:not(:last-child) > :only-child {
+    display: block;
+  }
+
+  .layer::after {
+    display: none;
+  }
+
+  .layer + .layer {
+    margin-top: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+:global(html[data-calm-motion]) .layer,
+:global(html[data-text-scale="large"]) .layer,
+:global(html[data-text-scale="xl"]) .layer {
+  position: relative;
+  top: auto;
+  animation: none;
+  transform: none;
+  will-change: auto;
+}
+
+:global(html[data-calm-motion]) .layer:not(:last-child),
+:global(html[data-calm-motion]) .layer:first-child:not(:last-child),
+:global(html[data-calm-motion]) .layer:not(:first-child):not(:last-child),
+:global(html[data-text-scale="large"]) .layer:not(:last-child),
+:global(html[data-text-scale="large"]) .layer:first-child:not(:last-child),
+:global(html[data-text-scale="large"]) .layer:not(:first-child):not(:last-child),
+:global(html[data-text-scale="xl"]) .layer:not(:last-child),
+:global(html[data-text-scale="xl"]) .layer:first-child:not(:last-child),
+:global(html[data-text-scale="xl"]) .layer:not(:first-child):not(:last-child) {
+  display: block;
+  min-height: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+:global(html[data-calm-motion]) .layer:not(:last-child) > :only-child,
+:global(html[data-text-scale="large"]) .layer:not(:last-child) > :only-child,
+:global(html[data-text-scale="xl"]) .layer:not(:last-child) > :only-child {
+  display: block;
+}
+
+:global(html[data-calm-motion]) .layer::after,
+:global(html[data-text-scale="large"]) .layer::after,
+:global(html[data-text-scale="xl"]) .layer::after {
+  display: none;
+}
+
+:global(html[data-calm-motion]) .layer + .layer,
+:global(html[data-text-scale="large"]) .layer + .layer,
+:global(html[data-text-scale="xl"]) .layer + .layer {
+  margin-top: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
