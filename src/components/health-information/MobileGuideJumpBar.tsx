@@ -106,9 +106,9 @@ export function MobileGuideJumpBar({
         setActiveId(current);
       }
 
-      const column = first.closest("[data-health-article-column]") ?? first.parentElement;
+      const last = targets[targets.length - 1] ?? first;
       const started = first.getBoundingClientRect().top < viewport * 0.85;
-      const finished = column ? column.getBoundingClientRect().bottom < viewport * 0.5 : false;
+      const finished = last.getBoundingClientRect().bottom < viewport * 0.72;
       setInView(started && !finished);
     };
     const schedule = () => {
@@ -195,7 +195,7 @@ export function MobileGuideJumpBar({
         data-shown={shown}
         inert={!shown}
         className={cn(
-          "guide-contents-float fixed inset-x-4 z-30 mx-auto flex max-w-md flex-col gap-2 sm:inset-x-0 sm:w-[26rem] sm:max-w-[calc(100vw-2rem)] print:hidden",
+          "guide-contents-float fixed inset-x-4 z-30 mx-auto flex max-w-md flex-col gap-2 sm:inset-x-0 sm:w-[24rem] sm:max-w-[calc(100vw-2rem)] xl:inset-x-auto xl:left-6 xl:mx-0 xl:w-64 2xl:w-72 print:hidden",
           className,
         )}
       >

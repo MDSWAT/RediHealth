@@ -37,12 +37,26 @@ type HealthTopicsSpotlightProps = {
  * topic is hovered or focused on either the wheel or list it stays selected after the pointer
  * leaves. Below desktop only the heading and `children` render.
  */
+function getCssAnimations(element: Element | null | undefined): Animation[] {
+  if (!element || typeof element.getAnimations !== "function") return [];
+  return element.getAnimations().filter((anim) => "animationName" in anim);
+}
+
 export function HealthTopicsSpotlight({ topics, wheel, heading, children }: HealthTopicsSpotlightProps) {
   const wheelRef = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState(0);
   const [held, setHeld] = useState(false);
+  const heldRef = useRef(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedRef = useRef<string | null>(null);
 
-  // Follow the ring's own animation clock, so the card and the lit button never drift apart.
+  const updateHeld = (next: boolean) => {
+    heldRef.current = next;
+    setHeld(next);
+  };
+
+  // Follow the ring's own animation clock when the user is not interacting, so the card and the
+  // lit button never drift apart without causing re-renders while hovering or picking chips.
   useEffect(() => {
     const host = wheelRef.current;
     const ring = host?.querySelector<HTMLElement>("[data-wheel-ring]");
@@ -50,8 +64,12 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
 
     let timer: number | undefined;
     const read = () => {
-      const progress = ring.getAnimations()[0]?.effect?.getComputedTiming().progress;
-      if (typeof progress === "number") setLit(litTopicIndex(progress, topics.length));
+      if (heldRef.current || pickedRef.current !== null) return;
+      const progress = getCssAnimations(ring)[0]?.effect?.getComputedTiming().progress;
+      if (typeof progress === "number") {
+        const nextIndex = litTopicIndex(progress, topics.length);
+        setLit((prev) => (prev === nextIndex ? prev : nextIndex));
+      }
     };
     const stop = () => {
       window.clearInterval(timer);
@@ -73,13 +91,14 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
   }, [topics.length]);
 
   // A topic chosen by hovering or focusing either a wheel button or a list link. It stays
-  // selected after the pointer leaves. Choosing from the list turns the wheel's animation clocks
-  // (ring, faces, lit copies) together until that button reaches the highlight angle.
-  const [picked, setPicked] = useState<string | null>(null);
+  // selected after the pointer leaves. Choosing from the list turns the wheel's CSS animation
+  // clocks (ring, faces, lit copies) together until that button reaches the highlight angle.
   const turnFrame = useRef<number | undefined>(undefined);
   useEffect(() => () => window.cancelAnimationFrame(turnFrame.current ?? 0), []);
 
   const selectTopic = (slug: string, turnWheel: boolean) => {
+    if (pickedRef.current === slug) return;
+    pickedRef.current = slug;
     setPicked(slug);
     window.cancelAnimationFrame(turnFrame.current ?? 0);
     const host = wheelRef.current;
@@ -90,7 +109,7 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
     if (!turnWheel) return;
     const index = topics.findIndex((topic) => topic.slug === slug);
     const ring = host.querySelector<HTMLElement>("[data-wheel-ring]");
-    const ringClock = ring?.getAnimations?.()[0];
+    const ringClock = getCssAnimations(ring)[0];
     const turn = Number(ringClock?.effect?.getComputedTiming().duration);
     // No clock under reduced motion: the wheel stays still and only the lit button and card change.
     if (index < 0 || !ring || !ringClock || !Number.isFinite(turn) || turn <= 0) return;
@@ -99,7 +118,7 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
     // The short way round, forwards or backwards.
     const delta = ((((litProgress(index, topics.length) * turn - now) % turn) + turn * 1.5) % turn) - turn / 2;
     const clocks = [ring, ...host.querySelectorAll<HTMLElement>("[data-wheel-clock]")]
-      .flatMap((element) => element.getAnimations())
+      .flatMap((element) => getCssAnimations(element))
       // A clock may not run below zero; one whole turn later looks the same.
       .map((clock) => ({ clock, from: Number(clock.currentTime) + (delta < 0 ? turn : 0) }));
     const duration = 350 + 450 * (Math.abs(delta) / (turn / 2));
@@ -130,11 +149,11 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
     <div
       ref={rootRef}
       data-wheel-held={held ? "" : undefined}
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
+      onPointerEnter={() => updateHeld(true)}
+      onPointerLeave={() => updateHeld(false)}
+      onFocus={() => updateHeld(true)}
       onBlur={(event) => {
-        if (!staysInside(event)) setHeld(false);
+        if (!staysInside(event)) updateHeld(false);
       }}
       className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-x-12 xl:gap-x-16"
     >
@@ -152,7 +171,7 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
 
         <div className="mt-[clamp(1rem,3svh,2rem)] hidden lg:block">
         {/* Every card shares one grid cell, so the tallest sets the height and nothing jumps. */}
-        <div className="grid">
+        <div className="relative grid">
           {topics.map(({ slug, title, description, image, href, icon }, index) => {
             const shown = index === active;
             return (
@@ -163,8 +182,8 @@ export function HealthTopicsSpotlight({ topics, wheel, heading, children }: Heal
                 data-shown={shown}
                 className={cn(
                   styles.card,
-                  "press-row group col-start-1 row-start-1 flex flex-col [@media(max-height:820px)]:flex-row overflow-hidden rounded-(--radius-surface) border border-sand-line bg-card shadow-(--shadow-card-rest) transition-[opacity,translate,border-color,box-shadow] duration-(--dur-base) ease-(--ease-out-calm) hover:border-rose-border hover:shadow-(--shadow-card-hover) active:shadow-(--shadow-card-rest) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-white/10 dark:bg-ink-800 dark:hover:border-rose-border dark:focus-visible:ring-paper",
-                  shown ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0",
+                  "press-row group col-start-1 row-start-1 flex flex-col [@media(max-height:820px)]:flex-row overflow-hidden rounded-(--radius-surface) border border-sand-line bg-card shadow-(--shadow-card-rest) transition-[opacity,border-color,box-shadow] duration-(--dur-fast) ease-(--ease-out-calm) hover:border-rose-border hover:shadow-(--shadow-card-hover) active:shadow-(--shadow-card-rest) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-white/10 dark:bg-ink-800 dark:hover:border-rose-border dark:focus-visible:ring-paper",
+                  shown ? "z-10 opacity-100" : "z-0 pointer-events-none opacity-0",
                 )}
               >
                 <div className={cn(styles.photo, "relative h-[clamp(8rem,calc(100svh-43rem),17.5rem)] shrink-0 overflow-hidden bg-surface-subtle [@media(max-height:820px)]:h-auto [@media(max-height:820px)]:min-h-[clamp(9rem,calc(100svh-28rem),15rem)] [@media(max-height:820px)]:w-2/5")}>

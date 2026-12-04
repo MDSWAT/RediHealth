@@ -348,12 +348,17 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
         ref={headerRef}
         data-transparent={isTransparent ? "true" : undefined}
         className={cn(
-          "site-header sticky top-0 z-50 transition-[background-color,border-color,backdrop-filter,box-shadow] duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none dark:[--color-border:rgb(255_255_255/0.1)]",
+          "site-header sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-(--dur-base) ease-(--ease-out-calm) motion-reduce:transition-none dark:[--color-border:rgb(255_255_255/0.1)]",
           isTransparent
             ? "border-b border-transparent bg-transparent text-paper shadow-none"
             : mobileOpen
               ? "border-b border-border/80 bg-white text-foreground shadow-none dark:border-white/10 dark:bg-ink-950 dark:text-paper"
-              : "shadow-2xs scroll-edge border-b border-border/85 bg-background/90 text-foreground backdrop-blur-xl supports-[backdrop-filter]:bg-background/82 dark:border-white/10 dark:bg-ink-950/90 dark:text-paper",
+              : cn(
+                  "border-b border-border/85 bg-background/95 text-foreground backdrop-blur-xl supports-[backdrop-filter]:bg-background/86 dark:border-white/10 dark:bg-ink-950/92 dark:text-paper",
+                  scrolled
+                    ? "shadow-[0_1px_0_0_var(--color-border),0_10px_24px_-18px_oklch(0.2_0.03_255/0.35)]"
+                    : "shadow-2xs",
+                ),
         )}
       >
         {!mobileOpen && (
@@ -1009,6 +1014,8 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
             </div>
           </Container>
         </div>
+        {/* Reading progress hairline anchored directly to the bottom edge of the header on long-read pages. */}
+        <div className="header-read-progress" aria-hidden="true" />
       </header>
 
       {dialerOpen ? <EmergencyDialerGate open={dialerOpen} onOpenChange={setDialerOpen} /> : null}

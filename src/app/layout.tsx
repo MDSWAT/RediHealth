@@ -112,7 +112,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       data-public-origin={publicOrigin}
       suppressHydrationWarning
-      className={`${bodyFont.variable} ${headingFont.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bodyFont.variable} ${headingFont.variable} ${geistMono.variable} min-h-full antialiased`}
     >
       <head>
         {/* Synchronous <head> icons so Safari/WebKit and Chromium never miss streamed metadata in <body> or fall back to stale domain caches. */}
@@ -126,7 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body
         suppressHydrationWarning
-        className={`${bodyFont.className} min-h-full flex flex-col font-sans`}
+        className={`${bodyFont.className} min-h-dvh flex flex-col font-sans`}
       >
         <a
           href="#main-content"

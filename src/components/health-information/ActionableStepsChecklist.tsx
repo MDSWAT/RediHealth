@@ -129,34 +129,6 @@ export function ActionableStepsChecklist({
               topicTitle.toLowerCase(),
             )}
           </p>
-
-          {totalCount > 0 && (
-            <>
-              <div className="mt-2.5 flex flex-wrap items-center gap-3 print:hidden">
-                <span className="text-body font-medium tabular-nums text-muted-foreground">
-                  {pickLocale(s.completedBadge, currentLang)
-                    .replace("{completed}", String(completedCount))
-                    .replace("{total}", String(totalCount))}
-                </span>
-                {completedCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={resetChecks}
-                    className="press-row inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-body font-semibold text-sapphire underline underline-offset-4 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-sapphire-soft/50 hover:text-sapphire-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sapphire-border dark:hover:bg-white/10 dark:hover:text-paper"
-                  >
-                    {RESET_LABELS[currentLang] ?? RESET_LABELS.ro}
-                  </button>
-                )}
-              </div>
-              <div className="mt-3 h-1 w-full overflow-hidden rounded-sm bg-muted print:hidden">
-                <div
-                  className="h-full w-full origin-left bg-sapphire transition-transform duration-[var(--dur-slow)] ease-[var(--ease-out-expo)] motion-reduce:transition-none dark:bg-sapphire-border"
-                  style={{ transform: `scaleX(${steps.length > 0 ? completedCount / steps.length : 0})` }}
-                  aria-hidden="true"
-                />
-              </div>
-            </>
-          )}
         </div>
 
         <div className="shrink-0 self-start">
@@ -169,6 +141,34 @@ export function ActionableStepsChecklist({
           />
         </div>
       </div>
+
+      {totalCount > 0 && (
+        <div className="mt-3 print:hidden">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-body font-medium tabular-nums text-muted-foreground">
+              {pickLocale(s.completedBadge, currentLang)
+                .replace("{completed}", String(completedCount))
+                .replace("{total}", String(totalCount))}
+            </span>
+            {completedCount > 0 && (
+              <button
+                type="button"
+                onClick={resetChecks}
+                className="press-row inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-body font-semibold text-sapphire underline underline-offset-4 transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none hover:bg-sapphire-soft/50 hover:text-sapphire-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sapphire-border dark:hover:bg-white/10 dark:hover:text-paper"
+              >
+                {RESET_LABELS[currentLang] ?? RESET_LABELS.ro}
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-sm bg-muted">
+            <div
+              className="h-full w-full origin-left bg-sapphire transition-transform duration-[var(--dur-slow)] ease-[var(--ease-out-expo)] motion-reduce:transition-none dark:bg-sapphire-border"
+              style={{ transform: `scaleX(${steps.length > 0 ? completedCount / steps.length : 0})` }}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      )}
 
       <ul className="mt-5 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {steps.map((step) => {

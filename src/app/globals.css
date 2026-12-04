@@ -1738,20 +1738,22 @@ html[data-text-scale="xl"] .site-header :is(button, a)[class~="w-11"] {
 
 
 /*
- * read-progress: a 2px line under the pinned header that fills as a long page is read. Pure CSS
- * (a scroll timeline), so it costs no script; browsers without scroll timelines show nothing.
+ * Reading progress hairline: rendered inside the sticky site header (.header-read-progress) on
+ * pages that carry a .read-progress marker, so it stays physically anchored to the bottom edge
+ * of the header and can never float detached across page text.
  */
-.read-progress {
+.read-progress,
+.header-read-progress {
   display: none;
 }
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-calm-motion]) .read-progress {
+    html:not([data-calm-motion]) body:has(.read-progress) .header-read-progress {
       display: block;
-      position: fixed;
-      inset: var(--chrome-h) 0 auto 0;
-      z-index: 30;
+      position: absolute;
+      inset: auto 0 -1px 0;
+      z-index: 1;
       height: 2px;
       background: var(--color-sapphire);
       transform-origin: 0 50%;
@@ -1761,7 +1763,7 @@ html[data-text-scale="xl"] .site-header :is(button, a)[class~="w-11"] {
       animation-timeline: scroll(root block);
     }
 
-    .dark .read-progress {
+    .dark body:has(.read-progress) .header-read-progress {
       background: var(--color-sapphire-border);
     }
   }
@@ -2025,7 +2027,8 @@ select.appearance-none::picker-icon {
 }
 
 @media print {
-  .read-progress {
+  .read-progress,
+  .header-read-progress {
     display: none !important;
   }
 }
