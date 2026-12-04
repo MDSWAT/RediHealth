@@ -16,9 +16,9 @@ export function StackLayer({ children, className }: { children: ReactNode; class
 
 /**
  * Landing sections as smooth stacking sheets.
- * On desktop (>= 1024px) under normal motion and standard text scale, each layer holds via
- * off-main-thread `position: sticky` while the next rounded card glides up over it and the
- * covered sheet recedes subtly on a CSS scroll-driven `view()` timeline.
+ * On desktop (>= 1024px) under normal motion and standard text scale, each layer holds via pure
+ * off-main-thread `position: sticky` while the next rounded card glides cleanly up over it
+ * (without `view-timeline` / `scale()` re-rasterization flicker).
  *
  * This component only measures `--stack-top` on mount and resize (including live `.site-header`
  * height changes when the emergency banner opens or closes), rounding to integer pixels so

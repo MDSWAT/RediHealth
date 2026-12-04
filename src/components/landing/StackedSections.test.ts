@@ -9,14 +9,15 @@ describe("StackedSections flicker-free stacking cards", () => {
   const css = readSrc("src/components/landing/StackedSections.module.css");
   const tsx = readSrc("src/components/landing/StackedSections.tsx");
 
-  it("uses explicit ascending z-index and GPU-promoted from/to keyframes without mid-scroll data-buried pauses", () => {
-    expect(css).toContain("position: sticky");
-    expect(css).toContain("timeline-scope: --stack-sheet-2");
+  it("uses pure native position: sticky with explicit ascending z-index and avoids view-timeline scale flicker on sticky sheets", () => {
+    expect(css).toContain("position: sticky;");
     expect(css).toContain(".layer:nth-child(1) {\n  z-index: 1;");
     expect(css).toContain(".layer:nth-child(4) {\n  z-index: 4;");
-    expect(css).toContain("backface-visibility: hidden;");
-    expect(css).toContain("will-change: transform;");
-    expect(css).toMatch(/@keyframes stack-recede[\s\S]*from\s*\{[\s\S]*translate3d\(0, 0, 0\) scale\(1\)[\s\S]*to\s*\{[\s\S]*translate3d\(0, 0, 0\) scale\(0\.96\)/);
+    expect(css).toContain("border-radius: 2.25rem 2.25rem 0 0;");
+    expect(css).not.toContain("view-timeline-name");
+    expect(css).not.toContain("timeline-scope");
+    expect(css).not.toContain("stack-recede");
+    expect(css).not.toContain("stack-dim");
     expect(css).not.toContain("data-buried");
     expect(css).not.toContain("animation-play-state: paused");
   });
