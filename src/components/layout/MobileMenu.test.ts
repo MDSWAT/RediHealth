@@ -161,6 +161,18 @@ describe("mobile navigation drawer (#mobile-menu)", () => {
         expect(value, `${lang}: "${value}"`).not.toContain("—");
         expect(value[0], `${lang}: "${value}"`).toBe(value[0].toLocaleUpperCase());
       }
+
+      // Every "More tools" dropdown subtitle must stay short enough for one clean line across all 7 locales.
+      for (const subtitle of [
+        chrome.medicineSub,
+        chrome.aiAssistantSub,
+        chrome.mediatorSub,
+        chrome.doctorAndPapersSub,
+        chrome.askPersonSub,
+        chrome.newsSub,
+      ]) {
+        expect(subtitle.length, `${lang}: "${subtitle}"`).toBeLessThanOrEqual(32);
+      }
     }
   });
 

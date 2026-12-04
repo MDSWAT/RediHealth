@@ -291,14 +291,14 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
     { label: tHeader.navAfla, href: "/health-information", subtext: tHeader.navAflaSub },
   ];
 
-  // Desktop progressive-disclosure "More tools" menu: every remaining care tool with plain description.
+  // Desktop progressive-disclosure "More tools" menu: every remaining care tool with a concise one-line subtitle.
   const desktopMoreLinks: NavDestination[] = [
-    { label: tHeader.navMedicine, href: "/prescription-review", subtext: tHeader.navMedicineSub },
+    { label: tHeader.navMedicine, href: "/prescription-review", subtext: chrome.medicineSub },
     ...(isOnline ? [{ label: aiCopy.navLabel, href: "/ai-assistant" as const, subtext: chrome.aiAssistantSub }] : []),
-    { label: tHeader.forMediators, href: "/mediatori", subtext: tHeader.forMediatorsSub },
+    { label: tHeader.forMediators, href: "/mediatori", subtext: chrome.mediatorSub },
     { label: chrome.doctorAndPapers, href: "/health-assistant", subtext: chrome.doctorAndPapersSub },
     { label: tHeader.getHelp, href: "/get-help", subtext: chrome.askPersonSub },
-    { label: tHeader.navStiri, href: "/stiri", subtext: tHeader.navStiriSub },
+    { label: tHeader.navStiri, href: "/stiri", subtext: chrome.newsSub },
   ];
 
   // Mobile drawer: Live doctor and AI assistant sit directly above, so the 4 upfront list links cover
@@ -448,7 +448,7 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                     style={{ "--panel-origin": "top left" } as CSSProperties}
                     className={cn(
                       CAPSULE_PANEL,
-                      "capsule-panel absolute left-0 top-full z-50 mt-3 w-[21rem] p-2",
+                      "capsule-panel absolute left-0 top-full z-50 mt-3 w-max min-w-[19rem] max-w-[min(24rem,calc(100vw-2rem))] p-2",
                     )}
                   >
                     <ul className="divide-y divide-border/60 dark:divide-white/10">
@@ -478,10 +478,10 @@ export function Header({ emergencyDismissed = false }: { emergencyDismissed?: bo
                                 aria-hidden="true"
                               />
                               <span className="min-w-0 flex-1">
-                                <span className="block text-[0.9375rem] font-semibold leading-snug">
+                                <span className="block whitespace-nowrap text-[0.9375rem] font-semibold leading-snug">
                                   {item.label}
                                 </span>
-                                <span className="mt-0.5 block text-meta font-normal leading-snug text-muted-foreground dark:text-mist">
+                                <span className="mt-0.5 block whitespace-nowrap text-meta font-normal leading-snug text-muted-foreground dark:text-mist">
                                   {item.subtext}
                                 </span>
                               </span>
