@@ -84,6 +84,23 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Bots, crawlers, or stale bookmarks hitting the Google OAuth callback without `code` or `error`
+  // cannot complete OAuth 2.0 (RFC 6749) and would otherwise throw a noisy CallbackRouteError.
+  if (
+    parsed.action === "callback" &&
+    parsed.provider === "google" &&
+    !request.nextUrl.searchParams.has("code") &&
+    !request.nextUrl.searchParams.has("error")
+  ) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: new URL("/sign-in", request.nextUrl.origin).toString(),
+        ...NO_STORE_HEADERS,
+      },
+    });
+  }
+
   return handlers.GET(request);
 }
 

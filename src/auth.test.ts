@@ -283,3 +283,48 @@ describe("admin-password credentials", () => {
     expect(await authorizeAdmin("admin@example.com", "SecretPass1!")).toBeNull();
   });
 });
+
+describe("Auth.js logger", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("demotes empty-parameter CallbackRouteError to console.warn without firing console.error", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const err = Object.assign(new Error("CallbackRouteError"), {
+      type: "CallbackRouteError",
+      cause: {
+        err: new Error('rp: response parameter "iss" (issuer) missing'),
+        parameters: {},
+        provider: "google",
+      },
+    });
+
+    config.logger?.error?.(err);
+    expect(warnSpy).toHaveBeenCalledWith("[auth] Ignored empty OAuth callback (google).");
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("consolidates genuine Auth.js errors into one ANSI-free console.error call", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const causeErr = new Error("OAuth token endpoint returned 500");
+    const err = Object.assign(new Error("CallbackRouteError"), {
+      type: "CallbackRouteError",
+      cause: {
+        err: causeErr,
+        parameters: { code: "abc" },
+        provider: "google",
+      },
+    });
+
+    config.logger?.error?.(err);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    const [message, loggedErr] = errorSpy.mock.calls[0];
+    expect(String(message)).toContain("[auth] CallbackRouteError: OAuth token endpoint returned 500");
+    expect(String(message)).toContain('"provider":"google"');
+    expect(String(message)).not.toContain("\u001b[");
+    expect(loggedErr).toBe(causeErr);
+  });
+});

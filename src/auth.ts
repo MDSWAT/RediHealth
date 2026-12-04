@@ -38,7 +38,50 @@ const devFallbackSecret =
     ? "redihealth-local-dev-only-auth-secret-32chars"
     : undefined;
 
+function logAuthError(error: Error) {
+  const type =
+    "type" in error && typeof (error as { type?: unknown }).type === "string"
+      ? (error as { type: string }).type
+      : error.name || "AuthError";
+
+  let causeError: Error | undefined;
+  let details: Record<string, unknown> | undefined;
+  if (error.cause && typeof error.cause === "object") {
+    const rawCause = error.cause as Record<string, unknown>;
+    if (rawCause.err instanceof Error) {
+      causeError = rawCause.err;
+    }
+    const { err: _ignoredErr, ...rest } = rawCause;
+    void _ignoredErr;
+    if (Object.keys(rest).length > 0) {
+      details = rest;
+    }
+  }
+
+  // Empty-parameter OAuth callbacks (bots/scanners/stale links) are not a server outage.
+  const params = details?.parameters;
+  const hasEmptyOAuthParams =
+    params !== undefined &&
+    typeof params === "object" &&
+    params !== null &&
+    !Array.isArray(params) &&
+    Object.keys(params as Record<string, unknown>).length === 0;
+  if (type === "CallbackRouteError" && hasEmptyOAuthParams) {
+    console.warn(`[auth] Ignored empty OAuth callback (${String(details?.provider ?? "unknown")}).`);
+    return;
+  }
+
+  const summary = causeError?.message
+    ? `[auth] ${type}: ${causeError.message}`
+    : `[auth] ${type}: ${error.message}`;
+  const detailText = details ? ` ${JSON.stringify(details)}` : "";
+  console.error(`${summary}${detailText}`, causeError ?? error);
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  logger: {
+    error: logAuthError,
+  },
   secret:
     process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || devFallbackSecret,
   providers: [

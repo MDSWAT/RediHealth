@@ -56,6 +56,7 @@ export function isErrorReportingEnabled(): boolean {
 /** Error text can quote the data that caused it; mask what identifies a person before emailing it. */
 export function redactErrorText(value: string): string {
   return value
+    .replace(/\u001b\[[0-9;]*m/g, "")
     .replace(/[^\s@"'<>()]+@[^\s@"'<>()]+\.[^\s@"'<>()]+/g, "[email]")
     .replace(/(\/patient-portal\/)[A-Za-z0-9_-]{16,}/g, "$1[token]")
     .replace(/\+?\d[\d\s-]{7,}\d/g, "[number]");

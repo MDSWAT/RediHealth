@@ -65,6 +65,18 @@ describe("server log alert classification", () => {
     expect(await reportError({ source: "server-log", message })).toBe(false);
     expect(notifyOperationalIssue).not.toHaveBeenCalled();
   });
+
+  it("strips ANSI color escape codes from logged server errors before emailing", async () => {
+    const { reportError } = await import("./error-reporting");
+    const ansiMessage = "\u001b[31m[auth][error]\u001b[0m OAuthCallbackError: upstream 502";
+    expect(await reportError({ source: "server-log", message: ansiMessage })).toBe(true);
+    expect(notifyOperationalIssue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Server error (logged): [auth][error] OAuthCallbackError: upstream 502",
+        summary: "[auth][error] OAuthCallbackError: upstream 502",
+      }),
+    );
+  });
 });
 
 describe("critical browser alerts", () => {

@@ -103,4 +103,20 @@ describe("/api/auth/[...nextauth] route protection", () => {
     expect(res.headers.get("Retry-After")).toBe("30");
     expect(mocks.getHandler).not.toHaveBeenCalled();
   });
+
+  it("redirects bare GET /api/auth/callback/google without code or error to /sign-in instead of triggering CallbackRouteError", async () => {
+    const res = await GET(new NextRequest("http://localhost/api/auth/callback/google"));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("http://localhost/sign-in");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(mocks.getHandler).not.toHaveBeenCalled();
+  });
+
+  it("passes valid Google OAuth callbacks with code or error through to Auth.js handlers", async () => {
+    const withCode = await GET(new NextRequest("http://localhost/api/auth/callback/google?code=abc&state=xyz"));
+    expect(withCode.status).toBe(200);
+    const withError = await GET(new NextRequest("http://localhost/api/auth/callback/google?error=access_denied"));
+    expect(withError.status).toBe(200);
+    expect(mocks.getHandler).toHaveBeenCalledTimes(2);
+  });
 });
