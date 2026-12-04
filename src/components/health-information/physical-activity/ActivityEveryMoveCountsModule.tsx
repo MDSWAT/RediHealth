@@ -201,7 +201,7 @@ export function ActivityEveryMoveCountsModule({
             </div>
 
             {/* The week, filled in step by step. Day names and the legend are DOM text. */}
-            <figure>
+            <figure className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
               <div role="img" aria-label={`${copy.stepper.weekCaption} ${stage.title}`}>
                 <div className="relative w-full" style={{ aspectRatio: `${ACTIVITY_VIEWBOX.width} / ${ACTIVITY_VIEWBOX.height}` }}>
                   <LazyMotion features={domAnimation} strict>
@@ -225,9 +225,9 @@ export function ActivityEveryMoveCountsModule({
                   ))}
                 </div>
               </div>
-              <figcaption className="mt-4 border-t border-border pt-3">
+              <figcaption className="border-t border-border pt-3 lg:border-t-0 lg:pt-0">
                 <p className="text-meta text-muted-foreground">{copy.stepper.weekCaption}</p>
-                <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-body sm:grid-cols-2">
+                <ul className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2 text-body sm:grid-cols-2 lg:grid-cols-1">
                   {stages.map((s, layer) => (
                     <li
                       key={s.id}

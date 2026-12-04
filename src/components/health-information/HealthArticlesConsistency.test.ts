@@ -75,7 +75,7 @@ describe("unified layout and elderly WCAG consistency across health reading surf
       ] as const;
 
       for (const [surfaceName, html] of surfaces) {
-        expect(html, `${surfaceName} (${lang}) missing the reading column width`).toContain("max-w-[44rem]");
+        expect(html, `${surfaceName} (${lang}) missing the wide reading column width`).toContain("max-w-[76rem]");
         expect(html, `${surfaceName} (${lang}) missing column marker`).toContain(
           "data-health-article-column",
         );
@@ -95,11 +95,11 @@ describe("unified layout and elderly WCAG consistency across health reading surf
           'aria-pressed="false"',
         );
         expect(html, `${surfaceName} (${lang}) missing 48px target`).toContain("min-h-12");
-        // Content is one centred column; the side table of contents was removed on every width.
+        // Content is one centred full-container column; the side table of contents was removed on every width.
         expect(html, `${surfaceName} (${lang}) still renders the side TOC rail`).not.toContain(
           "data-health-toc-rail",
         );
-        expect(html, `${surfaceName} (${lang}) reading column is not centred`).toContain("mx-auto w-full max-w-[44rem]");
+        expect(html, `${surfaceName} (${lang}) reading column is not centred`).toContain("mx-auto w-full max-w-[76rem]");
 
         expect(html, `${surfaceName} (${lang}) must not use 2-col sidebar`).not.toContain(
           "lg:grid-cols-[1fr_320px]",
@@ -139,7 +139,7 @@ describe("unified layout and elderly WCAG consistency across health reading surf
     expect(renderedPageHeader).not.toContain("lg:shrink-0");
 
     const shellSrc = readSrc("src/components/health-information/HealthArticleShell.tsx");
-    expect(shellSrc).toContain("md:grid-cols-[minmax(0,1fr)_min(13rem,32%)]");
+    expect(shellSrc).toContain("md:grid-cols-[minmax(0,1fr)_min(20rem,35%)]");
     expect(shellSrc).not.toContain("sm:grid-cols-");
     expect(shellSrc).toContain("text-page text-foreground [overflow-wrap:break-word]");
     expect(shellSrc).not.toContain("text-display text-foreground");
@@ -179,8 +179,8 @@ describe("unified layout and elderly WCAG consistency across health reading surf
             }),
           ),
         );
-        expect(html, `${articleId} (${lang}) must keep centred 44rem column`).toContain(
-          "mx-auto w-full max-w-[44rem]",
+        expect(html, `${articleId} (${lang}) must keep full-container 76rem column`).toContain(
+          "mx-auto w-full max-w-[76rem]",
         );
         expect(html, `${articleId} (${lang}) must keep text-page h1`).toContain(
           "text-balance text-page text-foreground",
@@ -188,7 +188,8 @@ describe("unified layout and elderly WCAG consistency across health reading surf
         expect(html, `${articleId} (${lang}) must keep full-measure lead`).toContain(
           "max-w-(--measure-reading) text-pretty text-lead",
         );
-        expect(html, `${articleId} (${lang}) must not crush actions in grid-cols-2`).not.toContain(
+        const headerHtml = html.slice(0, html.indexOf("</header>") + "</header>".length);
+        expect(headerHtml, `${articleId} (${lang}) must not crush header actions in grid-cols-2`).not.toContain(
           "grid-cols-2",
         );
         expect(html, `${articleId} (${lang}) must not use lg:shrink-0`).not.toContain(

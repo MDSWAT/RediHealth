@@ -65,7 +65,7 @@ export function handleTabKey<T extends string>(
 }
 
 /** Shared outer surface for a hub (tabs + panel in one card). */
-export const HUB_CARD_CLASS = "rounded-xl border border-border bg-card p-5 sm:p-7";
+export const HUB_CARD_CLASS = "rounded-xl border border-border bg-card p-5 sm:p-7 lg:p-8";
 
 /**
  * Step picker: one surface of numbered cells split by hairlines (the 1px gaps show the

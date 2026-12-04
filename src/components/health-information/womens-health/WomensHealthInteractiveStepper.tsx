@@ -147,7 +147,7 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
               })}
             </div>
 
-            <figure>
+            <figure className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
               <div role="img" aria-label={`${current.name}, ${current.weeks}. ${copy.whoContactTitle}: ${current.whoContact}`}>
                 <div
                   className="w-full"
@@ -173,13 +173,13 @@ export function WomensHealthInteractiveStepper({ lang, className = "" }: WomensH
                   ))}
                 </div>
               </div>
-              <figcaption className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 border-t border-border pt-3 text-meta text-foreground">
+              <figcaption className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-3 text-meta text-foreground lg:flex-col lg:border-t-0 lg:pt-0">
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="block h-3.5 w-1 rounded-xs bg-sapphire" />
+                  <span aria-hidden="true" className="block h-3.5 w-1 shrink-0 rounded-xs bg-sapphire" />
                   {copy.whoContactTitle}
                 </span>
                 <span className="inline-flex items-center gap-2.5">
-                  <span aria-hidden="true" className="block h-2.5 w-6 rounded-xs bg-sapphire" />
+                  <span aria-hidden="true" className="block h-2.5 w-6 shrink-0 rounded-xs bg-sapphire" />
                   {current.name}, {current.weeks.charAt(0).toLowerCase() + current.weeks.slice(1)}
                 </span>
               </figcaption>

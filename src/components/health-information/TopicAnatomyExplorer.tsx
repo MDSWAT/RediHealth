@@ -306,7 +306,7 @@ function TopicAnatomyExplorerInner({
           <div
             aria-live="polite"
             data-anatomy-fact-panel
-            className="rounded-xl border border-border bg-surface-subtle/55 p-4 sm:p-5 dark:bg-white/[0.03]"
+            className="rounded-xl border border-border bg-surface-subtle/55 p-4 sm:p-6 dark:bg-white/[0.03]"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-title font-semibold text-foreground">
@@ -317,16 +317,18 @@ function TopicAnatomyExplorerInner({
               </span>
             </div>
 
-            <p className="mt-2.5 max-w-(--measure-reading) text-reading text-foreground text-pretty">
-              {activeHotspot.fact[lang]}
-            </p>
+            <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-0 lg:divide-x lg:divide-border/80">
+              <p className="text-reading text-foreground text-pretty lg:pr-8">
+                {activeHotspot.fact[lang]}
+              </p>
 
-            <p className="mt-3.5 border-t border-border/80 pt-3 text-body text-muted-foreground text-pretty">
-              <strong className="font-semibold text-foreground">
-                {ui.whatToNoticeLabel}:
-              </strong>{" "}
-              {activeHotspot.whatToNotice[lang]}
-            </p>
+              <p className="border-t border-border/80 pt-3 text-body text-muted-foreground text-pretty lg:border-t-0 lg:pl-8 lg:pt-0">
+                <strong className="font-semibold text-foreground">
+                  {ui.whatToNoticeLabel}:
+                </strong>{" "}
+                {activeHotspot.whatToNotice[lang]}
+              </p>
+            </div>
           </div>
 
           {/* On-demand 3D Human Atlas stage (only mounted after user clicks Explore in 3D) */}
@@ -388,7 +390,7 @@ function TopicAnatomyExplorerInner({
                   onSelectSubRegion={handleStageSelect}
                   onUnavailable={handleUnavailable}
                   lang={lang}
-                  className="h-[400px] sm:h-[460px]"
+                  className="h-[400px] sm:h-[460px] lg:h-[520px]"
                   showControls
                 />
               )}

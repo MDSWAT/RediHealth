@@ -5,13 +5,13 @@ import { ArrowLeftIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /**
- * One centred reading column, the same width on every health reading route. Inside it the
- * reading measure matches the column, so text, cards and headings share both edges instead of
- * leaving an empty strip on the right.
+ * Full-container editorial column matching the site header, hub pages, and footer (`max-w-[80rem]`
+ * outer / `76rem` inner), so every health guide, topic summary, article, and news page aligns
+ * flush on both left and right edges while keeping long prose at a comfortable reading measure.
  */
-export const HEALTH_ARTICLE_CONTAINER_CLASS = "mx-auto w-full max-w-[44rem] [--measure-reading:44rem]";
+export const HEALTH_ARTICLE_CONTAINER_CLASS = "mx-auto w-full max-w-[76rem] [--measure-reading:52rem]";
 
-/** Elderly-first WCAG 2.2 AAA body prose scale: 18px base, 1.65 leading, 44rem unified reading measure matching the centred column. */
+/** Elderly-first WCAG 2.2 AAA body prose scale: 18px base, 1.65 leading, 52rem unified reading measure. */
 export const HEALTH_ARTICLE_PROSE_CLASS =
   "max-w-(--measure-reading) text-reading text-foreground";
 
@@ -27,9 +27,9 @@ export interface HealthArticleShellProps {
 }
 
 /**
- * Shared outer shell: one centred max-w-3xl reading column across topics, articles and news.
- * The table of contents is no longer a side column; pages show it inside the column as the
- * collapsible HealthArticleToc, under the header.
+ * Shared outer shell: full-container `76rem` editorial column across topics, articles and news,
+ * aligned flush with the site header and footer. The table of contents is no longer a side column;
+ * pages show section navigation inside the floating MobileGuideJumpBar.
  */
 export function HealthArticleShell({ children, className }: HealthArticleShellProps) {
   return (
@@ -90,8 +90,8 @@ export interface HealthArticleHeaderProps {
 }
 
 /**
- * Dedicated Swiss-editorial reading header for the 44rem column across health guides,
- * topic summaries, detailed articles, and news stories. Keeps the H1 and lead at full
+ * Dedicated Swiss-editorial reading header for the full-container column across health guides,
+ * topic summaries, detailed articles, and news stories. Keeps the H1 and lead at comfortable
  * uncrushed measure above a cleanly separated utility action bar.
  */
 export function HealthArticleHeader({
@@ -123,7 +123,7 @@ export function HealthArticleHeader({
       <div
         className={cn(
           media
-            ? "grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_min(13rem,32%)] md:gap-7"
+            ? "grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_min(20rem,35%)] md:items-center md:gap-8 lg:grid-cols-[minmax(0,1fr)_min(21rem,32%)] lg:gap-12"
             : undefined,
         )}
       >
@@ -149,12 +149,18 @@ export function HealthArticleHeader({
               {lead}
             </p>
           )}
+
+          {media && actions && (
+            <div className="mt-5 border-t border-border/75 pt-4 print:hidden [&:not(:has(*))]:hidden">
+              {actions}
+            </div>
+          )}
         </div>
 
         {media ? <div className="min-w-0 print:hidden">{media}</div> : null}
       </div>
 
-      {actions && (
+      {!media && actions && (
         <div className="mt-5 border-t border-border/75 pt-4 print:hidden [&:not(:has(*))]:hidden">
           {actions}
         </div>
@@ -253,7 +259,7 @@ export interface HealthArticleRelatedListProps {
   className?: string;
 }
 
-/** Shared single-column hairline related reading list matching across topics, summaries, articles, and news. */
+/** Shared hairline related reading grid matching across topics, summaries, articles, and news. */
 export function HealthArticleRelatedList({
   heading,
   headingId,
@@ -262,6 +268,14 @@ export function HealthArticleRelatedList({
   className,
 }: HealthArticleRelatedListProps) {
   if (items.length === 0) return null;
+
+  const isMultiColumn = items.length >= 2;
+  const listClass =
+    items.length === 1
+      ? "mt-4 divide-y divide-border border-y border-border"
+      : items.length % 3 === 0
+        ? "mt-4 grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-8 lg:grid-cols-3"
+        : "mt-4 grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-10";
 
   return (
     <nav
@@ -276,12 +290,12 @@ export function HealthArticleRelatedList({
         {heading}
       </h2>
 
-      <ul className="mt-4 divide-y divide-border border-y border-border">
+      <ul className={listClass}>
         {items.map((item) => (
-          <li key={item.key}>
+          <li key={item.key} className={isMultiColumn ? "border-b border-border" : undefined}>
             <Link
               href={item.href}
-              className="press-row group flex min-h-14 items-center justify-between gap-4 py-3.5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="press-row group flex min-h-14 items-start justify-between gap-4 py-4 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="min-w-0">
                 <span

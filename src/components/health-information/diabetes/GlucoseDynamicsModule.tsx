@@ -1060,7 +1060,7 @@ export function GlucoseDynamicsModule({ lang: propLang }: GlucoseDynamicsModuleP
   const [sliderValue, setSliderValue] = useState<number>(105);
   const [scrubbedMinute, setScrubbedMinute] = useState<number>(60);
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
-  const [svgWidth, setSvgWidth] = useState<number>(620);
+  const [svgWidth, setSvgWidth] = useState<number>(1080);
   const reduced = useReducedMotion() ?? false;
   // The first render (server and hydration) shows the finished curve; only a curve the
   // reader asks for by picking another example draws itself.
@@ -1069,7 +1069,10 @@ export function GlucoseDynamicsModule({ lang: propLang }: GlucoseDynamicsModuleP
 
   useEffect(() => {
     const el = chartContainerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!el) return;
+    const initialWidth = Math.round(el.getBoundingClientRect().width);
+    if (initialWidth > 0) setSvgWidth(initialWidth);
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       const next = Math.round(entry.contentRect.width);
       if (next > 0) setSvgWidth(next);
@@ -1111,8 +1114,8 @@ export function GlucoseDynamicsModule({ lang: propLang }: GlucoseDynamicsModuleP
       ? ui.phases.uptake
       : ui.phases.homeostasis;
 
-  // Chart geometry (CSS px). Narrow screens get a little less side padding.
-  const svgHeight = 260;
+  // Chart geometry (CSS px). Narrow screens get a little less side padding; wide screens get extra vertical breathing room.
+  const svgHeight = svgWidth >= 820 ? 310 : 260;
   const compact = svgWidth < 480;
   const paddingLeft = compact ? 40 : 56;
   const paddingRight = compact ? 16 : 24;

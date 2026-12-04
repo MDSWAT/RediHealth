@@ -72,14 +72,17 @@ export function BalancedPlateExplainer({ lang, className = "", mode = "sectors" 
         <p className="mt-1 text-body text-muted-foreground">{copy.subtitle}</p>
       </div>
 
-      <div className="mx-auto my-6 aspect-[7/5] w-full max-w-[22rem]">
-        <div role="img" aria-label={copy.ariaPlateLabel} className="h-full w-full">
-          <NutritionScene
-            step={SECTOR_ORDER.indexOf(selectedSector)}
-            litParts={mode === "builder" ? [has.vegetables, has.grains, has.protein, true] : undefined}
-          />
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className="mx-auto aspect-[7/5] w-full max-w-[24rem] lg:mx-0">
+          <div role="img" aria-label={copy.ariaPlateLabel} className="h-full w-full">
+            <NutritionScene
+              step={SECTOR_ORDER.indexOf(selectedSector)}
+              litParts={mode === "builder" ? [has.vegetables, has.grains, has.protein, true] : undefined}
+            />
+          </div>
         </div>
-      </div>
+
+        <div className="min-w-0">
 
       {mode === "sectors" ? (
         <div className="space-y-5">
@@ -183,6 +186,8 @@ export function BalancedPlateExplainer({ lang, className = "", mode = "sectors" 
           </button>
         </div>
       )}
+        </div>
+      </div>
 
       <p className={STAGE_CREDIT_CLASS}>{copy.credit}</p>
     </section>

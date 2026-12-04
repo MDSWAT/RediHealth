@@ -71,7 +71,7 @@ export function SmokingHabitCoach({ lang, className = "" }: SmokingHabitCoachPro
         {copy.coachSubtitle}
       </p>
 
-      <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+      <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start md:gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         {/* Four steps */}
         <div>
           <h4 className="text-body font-semibold text-foreground">{copy.protocolTitle}</h4>
@@ -91,7 +91,7 @@ export function SmokingHabitCoach({ lang, className = "" }: SmokingHabitCoachPro
         </div>
 
         {/* 3-minute timer */}
-        <div className="flex flex-col items-center text-center md:w-56">
+        <div className="flex flex-col items-center text-center md:w-full">
           <h4 className="text-body font-semibold text-foreground">{copy.timerHeading}</h4>
           <div className="relative mt-3 flex h-36 w-36 items-center justify-center">
             <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">

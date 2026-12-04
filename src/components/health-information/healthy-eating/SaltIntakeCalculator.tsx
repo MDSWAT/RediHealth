@@ -185,9 +185,9 @@ export function SaltIntakeCalculator({ lang, className = "" }: SaltIntakeCalcula
           <h4 className="text-body font-semibold text-foreground">{copy.swapsSectionTitle}</h4>
           <p className="mt-0.5 text-body text-muted-foreground">{copy.swapsSectionSubtitle}</p>
 
-          <ul className="mt-3 divide-y divide-border">
+          <ul className="mt-3 grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-10">
             {selectedItems.map((item) => (
-              <li key={`swap-${item.id}`} className="py-3 first:pt-0 last:pb-0">
+              <li key={`swap-${item.id}`} className="border-b border-border py-3.5">
                 <p className="text-body text-muted-foreground">
                   {copy.swapInsteadOf}: {item.name} (+{grams.format(item.saltGrams)} g)
                 </p>

@@ -170,20 +170,28 @@ export function ActionableStepsChecklist({
         </div>
       )}
 
-      <ul className="mt-5 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <ul
+        className={`mt-5 grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card ${
+          steps.length >= 3
+            ? "lg:grid-cols-3 lg:divide-x lg:divide-y-0"
+            : steps.length === 2
+              ? "lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+              : ""
+        }`}
+      >
         {steps.map((step) => {
           const isChecked = checkedIds.includes(step.id);
           return (
             <li
               key={step.id}
-              className={`transition-colors duration-[var(--dur-base)] ease-[var(--ease-out-calm)] motion-reduce:transition-none break-inside-avoid ${
+              className={`flex transition-colors duration-[var(--dur-base)] ease-[var(--ease-out-calm)] motion-reduce:transition-none break-inside-avoid ${
                 isChecked ? "bg-surface-subtle" : "hover:bg-muted/30"
               }`}
             >
               <button
                 type="button"
                 onClick={() => toggleCheck(step.id)}
-                className="press-row group/step flex min-h-12 w-full items-start gap-4 px-5 py-4 text-left transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:py-5"
+                className="press-row group/step flex h-full min-h-12 w-full items-start gap-4 px-5 py-4 text-left transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out-calm)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:py-5"
                 aria-pressed={isChecked}
               >
                 {/* The box is the control: it fills, then its tick draws itself once. */}

@@ -208,11 +208,19 @@ export function WarningSignsEmergencyCard({
           Signs are read as a short numbered list (the figures are typographic, not an alert icon
           repeated on every line), so the eye can keep its place and count them.
         */}
-        <ol className="mt-4 divide-y divide-border border-y border-border">
+        <ol
+          className={`mt-4 grid grid-cols-1 divide-y divide-border border-y border-border ${
+            warningSigns.length >= 3
+              ? "lg:grid-cols-3 lg:divide-x lg:divide-y-0"
+              : warningSigns.length === 2
+                ? "lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+                : ""
+          }`}
+        >
           {warningSigns.map((sign, idx) => (
             <li
               key={idx}
-              className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-3 py-3.5 text-reading font-medium text-foreground"
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-x-2.5 py-4 text-reading font-medium text-foreground lg:px-6 lg:first:pl-0 lg:last:pr-0"
             >
               <span
                 aria-hidden="true"

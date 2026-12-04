@@ -221,63 +221,69 @@ export function BreathingPacer({ lang, className = "" }: BreathingPacerProps) {
         })}
       </div>
 
-      <div
-        ref={stageRef}
-        id="breathing-stage"
-        role="tabpanel"
-        aria-labelledby={`breathing-tab-${patternId}`}
-        className="relative mx-auto mt-6 aspect-square w-full max-w-[15rem]"
-      >
-        <div role="img" aria-label={copy.ariaLabel} className="h-full w-full">
-          <LazyMotion features={domAnimation} strict>
-            <BreathingPacerScene
-              phase={running ? { kind: current.phase.kind, seconds: current.secondsLeft } : undefined}
-              reducedMotion={reducedMotion}
-            />
-          </LazyMotion>
-        </div>
-        {running && (
-          <span
-            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
-            aria-hidden="true"
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-center lg:gap-12">
+        <div className="flex flex-col items-center">
+          <div
+            ref={stageRef}
+            id="breathing-stage"
+            role="tabpanel"
+            aria-labelledby={`breathing-tab-${patternId}`}
+            className="relative mx-auto aspect-square w-full max-w-[15rem]"
           >
-            <span className="text-lead font-semibold leading-tight text-sapphire">{copy.phases[current.phase.kind]}</span>
-            {/* The still circle shows no timing under reduced motion, so the seconds stand in for it. */}
-            {reducedMotion && (
-              <span className="mt-1 text-meta font-medium tabular-nums text-sapphire/80">{secondsLeft}</span>
+            <div role="img" aria-label={copy.ariaLabel} className="h-full w-full">
+              <LazyMotion features={domAnimation} strict>
+                <BreathingPacerScene
+                  phase={running ? { kind: current.phase.kind, seconds: current.secondsLeft } : undefined}
+                  reducedMotion={reducedMotion}
+                />
+              </LazyMotion>
+            </div>
+            {running && (
+              <span
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+                aria-hidden="true"
+              >
+                <span className="text-lead font-semibold leading-tight text-sapphire">{copy.phases[current.phase.kind]}</span>
+                {/* The still circle shows no timing under reduced motion, so the seconds stand in for it. */}
+                {reducedMotion && (
+                  <span className="mt-1 text-meta font-medium tabular-nums text-sapphire/80">{secondsLeft}</span>
+                )}
+              </span>
             )}
-          </span>
-        )}
+          </div>
+
+          <p
+            className="mt-3 min-h-[1.75rem] text-center text-body font-medium text-foreground"
+            aria-live="polite"
+            aria-atomic="true"
+            data-testid="breathing-status"
+          >
+            <span className={running ? "sr-only" : undefined}>{statusText}</span>
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              type="button"
+              variant="action"
+              size="md"
+              onClick={running ? stop : start}
+            >
+              {running ? copy.stop : copy.start}
+            </Button>
+            <span className="text-meta font-semibold text-muted-foreground">
+              {copy.cycles.replace("{count}", String(completedBreaths))}
+            </span>
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-5 border-t border-border pt-5 lg:border-t-0 lg:pt-0">
+          <p className="max-w-(--measure-reading) text-body text-muted-foreground">{intro}</p>
+
+          <p className="max-w-(--measure-reading) border-t border-border pt-5 text-body text-foreground">{copy.safety}</p>
+
+          <p className={STAGE_CREDIT_CLASS}>{copy.credit}</p>
+        </div>
       </div>
-
-      <p
-        className="mt-3 min-h-[1.75rem] text-center text-body font-medium text-foreground"
-        aria-live="polite"
-        aria-atomic="true"
-        data-testid="breathing-status"
-      >
-        <span className={running ? "sr-only" : undefined}>{statusText}</span>
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-        <Button
-          type="button"
-          variant="action"
-          size="md"
-          onClick={running ? stop : start}
-        >
-          {running ? copy.stop : copy.start}
-        </Button>
-        <span className="text-meta font-semibold text-muted-foreground">
-          {copy.cycles.replace("{count}", String(completedBreaths))}
-        </span>
-      </div>
-
-      <p className="mt-5 text-body text-muted-foreground">{intro}</p>
-
-      <p className="mt-5 border-t border-border pt-5 text-body text-foreground">{copy.safety}</p>
-
-      <p className={STAGE_CREDIT_CLASS}>{copy.credit}</p>
     </section>
   );
 }

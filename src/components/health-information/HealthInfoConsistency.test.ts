@@ -544,7 +544,7 @@ describe("health information, glossary, myth card, and topic grid design consist
     const heroSrc = readSrc("src/components/health-information/TopicHeroSection.tsx");
     expect(heroSrc).toContain("md:aspect-[4/3]");
     expect(heroSrc).not.toContain("sm:aspect-[4/3]");
-    expect(heroSrc).toContain('sizes="(max-width: 767px) 100vw, 208px"');
+    expect(heroSrc).toContain('sizes="(max-width: 767px) 100vw, (max-width: 1023px) 35vw, 352px"');
     expect(heroSrc).toContain("btn-row flex w-full flex-wrap items-start gap-2.5");
     expect(heroSrc).not.toContain("border-sapphire/35!");
     expect(heroSrc).not.toContain("bg-sapphire-soft/45!");

@@ -82,12 +82,12 @@ export function CessationRecoveryTimeline({ lang, className = "" }: CessationRec
         })}
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-start sm:gap-8">
+      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] sm:items-start sm:gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
         {/* The lungs sit straight on the card, square, beside the milestone text */}
         <div
           role="img"
           aria-label={`${current.badge}: ${current.title}`}
-          className="mx-auto aspect-square w-full max-w-[280px] sm:max-w-none"
+          className="mx-auto aspect-square w-full max-w-[280px] sm:max-w-[340px]"
         >
           <LazyMotion features={domAnimation} strict>
             <BreathingLungsScene step={activeStep} playing />

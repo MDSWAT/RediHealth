@@ -115,7 +115,7 @@ export function TopicHeroSection({
                     src={heroPhoto.src}
                     alt=""
                     fill
-                    sizes="(max-width: 767px) 100vw, 208px"
+                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 35vw, 352px"
                     className={cn("object-cover", heroPhoto.objectPosition)}
                   />
                 </div>

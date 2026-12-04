@@ -95,13 +95,14 @@ export function TopicMythCard({
         </div>
       </div>
 
-      <p className="mt-3 max-w-(--measure-reading) text-title font-medium leading-snug text-foreground text-balance">
-        {quotes[0]}
-        {myth.statement}
-        {quotes[1]}
-      </p>
+      <div className="mt-4 grid grid-cols-1 items-center gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
+        <p className="max-w-(--measure-reading) text-title font-medium leading-snug text-foreground text-balance">
+          {quotes[0]}
+          {myth.statement}
+          {quotes[1]}
+        </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {([true, false] as const).map((value) => {
           const chosen = selectedAnswer === value;
           const isRightOption = value === myth.isTrue;
@@ -195,6 +196,7 @@ export function TopicMythCard({
             </button>
           );
         })}
+        </div>
       </div>
 
       {hasAnswered && (

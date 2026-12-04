@@ -34,9 +34,9 @@ export function HeartAnatomyPanel({ lang, className = "" }: HeartAnatomyPanelPro
       </h4>
       <p className="mt-1 max-w-(--measure-reading) text-body text-muted-foreground">{copy.intro}</p>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start md:gap-10">
         <figure className="relative">
-          <div role="img" aria-label={copy.diagramLabel} className="mx-auto max-w-[320px]">
+          <div role="img" aria-label={copy.diagramLabel} className="mx-auto max-w-[360px]">
             <HeartDiagram
               playing={playing}
               highlight={selected}

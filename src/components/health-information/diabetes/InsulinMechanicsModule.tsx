@@ -1751,7 +1751,7 @@ export function InsulinMechanicsModule({ lang: propLang }: InsulinMechanicsModul
         className="space-y-6 border-t border-border pt-6"
       >
         {/* Step selector */}
-        <ol className={`${STEP_LIST_CLASS} sm:grid-cols-2`}>
+        <ol className={`${STEP_LIST_CLASS} sm:grid-cols-2 lg:grid-cols-4`}>
           {activeModeData.steps.map((st, idx) => {
             const isCurrent = idx === currentStepIndex;
             return (
@@ -1779,15 +1779,17 @@ export function InsulinMechanicsModule({ lang: propLang }: InsulinMechanicsModul
           })}
         </ol>
 
-        {/* Cell diagram */}
-        <div>
-          <LazyMotion features={domAnimation} strict>
-            <CellDiagram mode={activeMode} step={currentStepIndex} reduced={reduced} />
-          </LazyMotion>
+        {/* Cell diagram and legend */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
+          <div className="min-w-0">
+            <LazyMotion features={domAnimation} strict>
+              <CellDiagram mode={activeMode} step={currentStepIndex} reduced={reduced} />
+            </LazyMotion>
+          </div>
 
-          <div className="mt-4 border-t border-border pt-3.5">
-            <p className="text-meta text-muted-foreground">{ui.legendTitle}</p>
-            <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-body leading-snug text-foreground sm:grid-cols-2">
+          <div className="border-t border-border pt-3.5 lg:border-t-0 lg:pt-0">
+            <p className="text-meta font-medium text-muted-foreground">{ui.legendTitle}</p>
+            <ul className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2 text-body leading-snug text-foreground sm:grid-cols-2 lg:grid-cols-1">
               <li className="flex items-start gap-2">
                 <span className="mt-0.5 h-3 w-3 shrink-0 rounded-sm border border-muted-foreground bg-surface-subtle" aria-hidden="true" />
                 <span>

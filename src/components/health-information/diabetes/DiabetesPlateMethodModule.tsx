@@ -711,11 +711,11 @@ export function DiabetesPlateMethodModule({ lang: propLang }: DiabetesPlateMetho
       </header>
 
       {/* Plate and the selected part */}
-      <div className="grid grid-cols-1 items-start gap-6 border-t border-border pt-6 lg:grid-cols-[300px_1fr] lg:gap-10">
+      <div className="grid grid-cols-1 items-start gap-6 border-t border-border pt-6 lg:grid-cols-[360px_1fr] lg:gap-12">
         <div className="space-y-4">
           <svg
             viewBox="0 0 320 320"
-            className="mx-auto block h-auto w-full max-w-[280px] select-none"
+            className="mx-auto block h-auto w-full max-w-[320px] select-none"
             role="img"
             aria-label={ui.plateAriaLabel}
           >
@@ -787,7 +787,7 @@ export function DiabetesPlateMethodModule({ lang: propLang }: DiabetesPlateMetho
             <p className="mt-0.5 text-body font-medium text-muted-foreground">{activeSection.percentageLabel}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 border-t border-border pt-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-1 lg:gap-5">
+          <div className="grid grid-cols-1 gap-5 border-t border-border pt-4 sm:grid-cols-2 sm:gap-8">
             <div>
               <h5 className="text-body font-semibold text-foreground">{ui.handRuleHeading}</h5>
               <p className="mt-1 text-body font-semibold text-foreground">{activeSection.handRule}</p>
@@ -802,7 +802,7 @@ export function DiabetesPlateMethodModule({ lang: propLang }: DiabetesPlateMetho
 
           <div className="border-t border-border pt-4">
             <h5 className="text-body font-semibold text-foreground">{ui.presetsTitle}</h5>
-            <div role="radiogroup" aria-label={ui.presetsTitle} className={`mt-2 ${ROW_LIST_CLASS} sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-1`}>
+            <div role="radiogroup" aria-label={ui.presetsTitle} className={`mt-2 ${ROW_LIST_CLASS} sm:grid-cols-3 sm:gap-x-6`}>
               {PRESETS.map((p) => {
                 const isSelected = sameSet(selectedFoodIds, p.ids);
                 return (
@@ -877,7 +877,7 @@ export function DiabetesPlateMethodModule({ lang: propLang }: DiabetesPlateMetho
         </div>
 
         {/* Foods grouped by part of the plate */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
           {SECTION_ORDER.map((cat) => (
             <div key={cat}>
               <h5 className="text-body font-semibold text-foreground">

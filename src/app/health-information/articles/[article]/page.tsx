@@ -130,12 +130,20 @@ export default async function HealthArticlePage({ params }: Props) {
               <p className="mt-3 max-w-(--measure-reading) text-body text-muted-foreground">
                 {copy.exampleNote}
               </p>
-              {article.examples.map((example, i) => (
-                <div key={i} className="mt-5 rounded-xl border border-border bg-card p-5 sm:p-6 print:break-inside-avoid">
-                  <h3 className="text-title font-semibold text-foreground">{example.title}</h3>
-                  <p className={`mt-2.5 ${HEALTH_ARTICLE_PROSE_CLASS}`}>{example.text}</p>
-                </div>
-              ))}
+              <div
+                className={
+                  article.examples.length >= 2
+                    ? "mt-5 grid grid-cols-1 gap-5 md:grid-cols-2"
+                    : "mt-5 space-y-5"
+                }
+              >
+                {article.examples.map((example, i) => (
+                  <div key={i} className="rounded-xl border border-border bg-card p-5 sm:p-6 print:break-inside-avoid">
+                    <h3 className="text-title font-semibold text-foreground">{example.title}</h3>
+                    <p className={`mt-2.5 ${HEALTH_ARTICLE_PROSE_CLASS}`}>{example.text}</p>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
 

@@ -125,7 +125,7 @@ export function HealthArticleDirectory({ areaId }: { areaId?: string }) {
           key={area}
           className={
             isSingleColumn
-              ? "mt-3 divide-y divide-border border-y border-border"
+              ? "mt-3 grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-10"
               : "mt-2 grid gap-x-8 md:grid-cols-2 xl:grid-cols-3"
           }
         >
@@ -133,7 +133,7 @@ export function HealthArticleDirectory({ areaId }: { areaId?: string }) {
             <li
               key={item.id}
               style={{ "--i": index % PAGE_SIZE } as CSSProperties}
-              className={isSingleColumn ? "list-in" : "list-in border-b border-border"}
+              className="list-in border-b border-border"
             >
               <Link
                 href={withLangPrefix(healthArticlePath(item.id), lang)}

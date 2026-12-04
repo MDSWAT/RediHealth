@@ -1364,7 +1364,7 @@ export function DiabetesStepTutorialsModule({
         aria-label={`${currentProgram.title}: ${step.title}`}
         className="space-y-6 border-t border-border pt-6"
       >
-        <ol className={`${STEP_LIST_CLASS} sm:grid-cols-2`}>
+        <ol className={`${STEP_LIST_CLASS} sm:grid-cols-2 lg:grid-cols-4`}>
           {currentProgram.steps.map((st, idx) => {
             const isCurrent = idx === activeStepIndex;
             const isDone = !!completedSteps[`${activeTab}_step_${st.number}`];
@@ -1448,7 +1448,7 @@ export function DiabetesStepTutorialsModule({
               <p className="mt-0.5 text-body text-muted-foreground">{ui.hotspotsSubtitle}</p>
             </div>
 
-            <div className="grid grid-cols-[112px_1fr] items-start gap-4 sm:grid-cols-[150px_1fr] sm:gap-8">
+            <div className="grid grid-cols-[112px_1fr] items-start gap-4 sm:grid-cols-[160px_1fr] sm:gap-8 lg:grid-cols-[200px_1fr] lg:gap-12">
               <svg viewBox="0 0 160 300" className="h-auto w-full select-none" aria-hidden="true">
                 <path
                   d={SOLE_PATH}

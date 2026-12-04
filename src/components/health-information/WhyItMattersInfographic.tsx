@@ -94,9 +94,17 @@ export function WhyItMattersInfographic({
         </div>
       </div>
 
-      <ul className="mt-5 divide-y divide-border rounded-xl border border-border bg-card px-6 py-2 sm:px-8">
+      <ul
+        className={`mt-5 grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-card ${
+          facts.length >= 3
+            ? "lg:grid-cols-3 lg:divide-x lg:divide-y-0"
+            : facts.length === 2
+              ? "lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+              : ""
+        }`}
+      >
         {facts.map((fact, idx) => (
-          <li key={idx} className="break-inside-avoid py-4 sm:py-5">
+          <li key={idx} className="break-inside-avoid p-5 sm:p-6 lg:p-7">
             <p className="min-w-0 text-reading text-foreground">
               {fact}
             </p>
