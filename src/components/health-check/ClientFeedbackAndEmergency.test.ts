@@ -25,6 +25,7 @@ import {
 import {
   HEALTH_PROFILE_COPY,
   formatHealthProfileSummary,
+  formatUrgencyReason,
   sanitizeHealthProfile,
 } from "@/lib/health-profile";
 import { getHealthCheckTranslations } from "@/lib/i18n/health-check-translations";
@@ -249,12 +250,22 @@ describe("Personalized health status and multi-symptom cross-area triage", () =>
       const copy = HEALTH_PROFILE_COPY[lang];
       expect(copy.compactTitle.length).toBeGreaterThan(5);
       expect(copy.accountTitle.length).toBeGreaterThan(5);
-      const summary = formatHealthProfileSummary(
-        sanitizeHealthProfile({ ageBand: "65_plus", pregnant: false, conditions: ["diabetes"] }),
-        lang
-      );
+      expect(copy.urgencyReasonsHeading.length).toBeGreaterThan(5);
+      const profile = sanitizeHealthProfile({
+        ageBand: "65_plus",
+        pregnant: false,
+        conditions: ["diabetes", "blood_thinners"],
+      });
+      const summary = formatHealthProfileSummary(profile, lang);
       expect(summary).toContain(copy.ageOptions["65_plus"]);
       expect(summary).toContain(copy.conditions.diabetes);
+      const chronicReason = formatUrgencyReason("chronic_condition", lang, profile);
+      expect(chronicReason).toContain(copy.conditions.diabetes);
+      expect(chronicReason).toContain(copy.conditions.blood_thinners);
+      for (const reasonText of Object.values(copy.urgencyReasons)) {
+        expect(reasonText.length).toBeLessThan(80);
+        expect(reasonText).not.toMatch(/prompt|verificate|checked promptly|tempestivamente/i);
+      }
       const flat = JSON.stringify(copy);
       expect(flat).not.toContain("&");
       expect(flat).not.toContain("\u00b7");

@@ -35,6 +35,7 @@ import {
 import {
   HEALTH_PROFILE_COPY,
   formatHealthProfileSummary,
+  formatUrgencyReason,
   hasPersonalHealthProfile,
 } from "@/lib/health-profile";
 import {
@@ -275,9 +276,10 @@ export function TriageNoteView({ initialSearch = "", lang: propLang }: TriageNot
       }
       if (urgencyEval?.reasons.length) {
         const profileCopy = HEALTH_PROFILE_COPY[noteLang] ?? HEALTH_PROFILE_COPY.ro;
-        for (const reason of urgencyEval.reasons) {
-          notes.push(profileCopy.urgencyReasons[reason]);
-        }
+        const formattedReasons = urgencyEval.reasons.map((reason) =>
+          formatUrgencyReason(reason, noteLang, parsed!.healthProfile)
+        );
+        notes.push(`${profileCopy.urgencyReasonsHeading} ${formattedReasons.join("; ")}.`);
       }
       return notes;
     }

@@ -74,6 +74,7 @@ import { PersonalHealthStatusPanel } from "@/components/health-check/PersonalHea
 import {
   HEALTH_PROFILE_COPY,
   formatHealthProfileSummary,
+  formatUrgencyReason,
   hasPersonalHealthProfile,
   usePersonalHealthProfile,
   type PersonalHealthProfile,
@@ -2117,7 +2118,12 @@ export function HealthCheckExplorer() {
       else if (careLevel) parts.push(careIntro);
       if (forWhom === "child") parts.push(c.childNote);
       if (!isEmergency && urgencyReasons.length > 0) {
-        for (const reason of urgencyReasons) parts.push(healthProfileCopy.urgencyReasons[reason]);
+        parts.push(
+          healthProfileCopy.urgencyReasonsHeading,
+          ...urgencyReasons.map((reason) =>
+            formatUrgencyReason(reason, activeLang, effectiveHealthProfile)
+          )
+        );
       }
       if (!isEmergency && careLevel) {
         // The advice itself, not only its heading: home care, where to go, and what it may mean.
@@ -2182,9 +2188,10 @@ export function HealthCheckExplorer() {
     if (forWhom === "child") notes.push(child);
     if (!isEmergency && urgencyReasons.length > 0) {
       const profileCopy = HEALTH_PROFILE_COPY[noteLang] ?? HEALTH_PROFILE_COPY.ro;
-      for (const reason of urgencyReasons) {
-        notes.push(profileCopy.urgencyReasons[reason]);
-      }
+      const formattedReasons = urgencyReasons.map((reason) =>
+        formatUrgencyReason(reason, noteLang, effectiveHealthProfile)
+      );
+      notes.push(`${profileCopy.urgencyReasonsHeading} ${formattedReasons.join("; ")}.`);
     }
     return notes;
   }
@@ -2415,8 +2422,9 @@ export function HealthCheckExplorer() {
     if (duration) lines.push(`- ${dict.ui.durationHeading}: ${dict.duration[duration].label}`);
     if (!isEmergency && urgencyReasons.length > 0) {
       lines.push("");
+      lines.push(healthProfileCopy.urgencyReasonsHeading);
       for (const reason of urgencyReasons) {
-        lines.push(`- ${healthProfileCopy.urgencyReasons[reason]}`);
+        lines.push(`- ${formatUrgencyReason(reason, activeLang, effectiveHealthProfile)}`);
       }
     }
     if (reproduceUrl) {
@@ -3557,10 +3565,10 @@ export function HealthCheckExplorer() {
                                 : softPanel
                             }
                           >
-                            <p className="text-body text-foreground">{careIntro}</p>
+                            <p className="text-body font-medium text-foreground">{careIntro}</p>
                             {forWhom === "child" && (
                               <p
-                                className={`mt-3 border-t pt-3 text-body font-medium text-foreground ${
+                                className={`mt-3 border-t pt-3 text-body text-foreground ${
                                   careLevel === "high"
                                     ? "border-amber-care-border/50 dark:border-amber-care/35"
                                     : "border-sapphire/20 dark:border-sapphire-border/25"
@@ -3570,18 +3578,27 @@ export function HealthCheckExplorer() {
                               </p>
                             )}
                             {urgencyReasons.length > 0 && (
-                              <ul
-                                data-testid="personalized-urgency-reasons"
-                                className={`mt-3 space-y-2 border-t pt-3 text-body font-medium text-foreground ${
+                              <div
+                                className={`mt-3.5 border-t pt-3.5 ${
                                   careLevel === "high"
                                     ? "border-amber-care-border/50 dark:border-amber-care/35"
                                     : "border-sapphire/20 dark:border-sapphire-border/25"
                                 }`}
                               >
-                                {urgencyReasons.map((reason) => (
-                                  <li key={reason}>{healthProfileCopy.urgencyReasons[reason]}</li>
-                                ))}
-                              </ul>
+                                <p className="text-sm font-semibold text-foreground">
+                                  {healthProfileCopy.urgencyReasonsHeading}
+                                </p>
+                                <ul
+                                  data-testid="personalized-urgency-reasons"
+                                  className="mt-1.5 list-disc space-y-1 pl-5 text-body text-foreground"
+                                >
+                                  {urgencyReasons.map((reason) => (
+                                    <li key={reason}>
+                                      {formatUrgencyReason(reason, activeLang, effectiveHealthProfile)}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
                             )}
                           </div>
 

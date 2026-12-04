@@ -165,6 +165,7 @@ export interface HealthProfileCopy {
   useInSymptomCheck: string;
   summaryRowLabel: string;
   pregnantBadge: string;
+  urgencyReasonsHeading: string;
   urgencyReasons: {
     pregnancy: string;
     age_65_plus: string;
@@ -172,6 +173,8 @@ export interface HealthProfileCopy {
     multiple_areas: string;
   };
 }
+
+export type UrgencyReasonKey = keyof HealthProfileCopy["urgencyReasons"];
 
 export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
   ro: {
@@ -204,15 +207,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Verifică simptomele cu acest profil",
     summaryRowLabel: "Context de sănătate",
     pregnantBadge: "Sarcină",
+    urgencyReasonsHeading: "De ce recomandăm acest pas:",
     urgencyReasons: {
-      pregnancy:
-        "Deoarece ești însărcinată, aceste simptome trebuie verificate prompt de medic sau de moașă.",
-      age_65_plus:
-        "La vârsta de 65 de ani și peste, simptomele necesită un consult medical prompt. Nu aștepta să vezi dacă trec de la sine.",
-      chronic_condition:
-        "Din cauza afecțiunilor sau tratamentelor tale existente, aceste simptome trebuie verificate prompt de un medic.",
-      multiple_areas:
-        "Ai raportat simptome în mai multe zone ale corpului în același timp. Mergi mai devreme la medic pentru a fi evaluate împreună.",
+      pregnancy: "Sarcină (anunță medicul sau moașa)",
+      age_65_plus: "Vârsta de 65 de ani și peste",
+      chronic_condition: "Afecțiuni sau tratamente existente",
+      multiple_areas: "Simptome în mai multe zone ale corpului în același timp",
     },
   },
   en: {
@@ -245,15 +245,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Check symptoms with this profile",
     summaryRowLabel: "Health context",
     pregnantBadge: "Pregnant",
+    urgencyReasonsHeading: "Why this is recommended:",
     urgencyReasons: {
-      pregnancy:
-        "Because you are pregnant, have these symptoms checked promptly by a doctor or midwife.",
-      age_65_plus:
-        "At age 65 or older, symptoms need a prompt medical check. Do not wait to see if they pass.",
-      chronic_condition:
-        "Because of your existing health conditions or treatments, have these symptoms checked promptly by a doctor.",
-      multiple_areas:
-        "You reported symptoms in more than one area of the body at the same time. See a doctor sooner to have them checked together.",
+      pregnancy: "Pregnancy (let your doctor or midwife know)",
+      age_65_plus: "Age 65 or older",
+      chronic_condition: "Existing health conditions or treatments",
+      multiple_areas: "Symptoms in more than one area of the body at the same time",
     },
   },
   sq: {
@@ -286,15 +283,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Kontrollo simptomat me këtë profil",
     summaryRowLabel: "Konteksti shëndetësor",
     pregnantBadge: "Shtatzënë",
+    urgencyReasonsHeading: "Pse rekomandohet ky hap:",
     urgencyReasons: {
-      pregnancy:
-        "Meqë je shtatzënë, kontrolloji këto simptoma sa më shpejt te mjeku ose mamia.",
-      age_65_plus:
-        "Në moshën 65 vjeç e lart, simptomat kërkojnë kontroll të shpejtë mjekësor. Mos prit të shohësh nëse kalojnë vetë.",
-      chronic_condition:
-        "Për shkak të gjendjeve ose trajtimeve të tua ekzistuese, kontrolloji këto simptoma sa më shpejt te mjeku.",
-      multiple_areas:
-        "Ke raportuar simptoma në më shumë se një zonë të trupit në të njëjtën kohë. Shko më herët te mjeku për t'i kontrolluar bashkë.",
+      pregnancy: "Shtatzëni (njofto mjekun ose maminë)",
+      age_65_plus: "Mosha 65 vjeç e lart",
+      chronic_condition: "Gjendje shëndetësore ose trajtime ekzistuese",
+      multiple_areas: "Simptoma në më shumë se një zonë të trupit në të njëjtën kohë",
     },
   },
   it: {
@@ -327,15 +321,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Controlla i sintomi con questo profilo",
     summaryRowLabel: "Contesto di salute",
     pregnantBadge: "Gravidanza",
+    urgencyReasonsHeading: "Perché consigliamo questo passo:",
     urgencyReasons: {
-      pregnancy:
-        "Poiché sei in gravidanza, fai controllare questi sintomi tempestivamente dal medico o dall'ostetrica.",
-      age_65_plus:
-        "A partire dai 65 anni, i sintomi richiedono un controllo medico tempestivo. Non aspettare che passino da soli.",
-      chronic_condition:
-        "A causa delle tue condizioni di salute o terapie esistenti, fai controllare questi sintomi tempestivamente da un medico.",
-      multiple_areas:
-        "Hai segnalato sintomi in più parti del corpo nello stesso momento. Rivolgiti prima a un medico per farli valutare insieme.",
+      pregnancy: "Gravidanza (informa il medico o l'ostetrica)",
+      age_65_plus: "Età di 65 anni o più",
+      chronic_condition: "Condizioni di salute o terapie esistenti",
+      multiple_areas: "Sintomi in più parti del corpo nello stesso momento",
     },
   },
   hr: {
@@ -368,15 +359,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Provjeri simptome s ovim profilom",
     summaryRowLabel: "Zdravstveni kontekst",
     pregnantBadge: "Trudnoća",
+    urgencyReasonsHeading: "Zašto preporučujemo ovaj korak:",
     urgencyReasons: {
-      pregnancy:
-        "Budući da si trudna, ove simptome treba što prije provjeriti liječnik ili primalja.",
-      age_65_plus:
-        "U dobi od 65 godina i više simptome treba pravodobno pregledati liječnik. Nemoj čekati da prođu sami.",
-      chronic_condition:
-        "Zbog tvojih postojećih bolesti ili terapija, ove simptome treba što prije provjeriti liječnik.",
-      multiple_areas:
-        "Prijavio ili prijavila si simptome u više dijelova tijela istovremeno. Javi se liječniku ranije kako bi se procijenili zajedno.",
+      pregnancy: "Trudnoća (obavijesti liječnika ili primalju)",
+      age_65_plus: "Dob od 65 godina i više",
+      chronic_condition: "Postojeće bolesti ili terapije",
+      multiple_areas: "Simptomi u više dijelova tijela istovremeno",
     },
   },
   rom: {
@@ -409,15 +397,12 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Dikh che simptome akale profilesa",
     summaryRowLabel: "Sastipnasko konteksto",
     pregnantBadge: "Khamni",
+    urgencyReasonsHeading: "Soske rekomandas kadava paso:",
     urgencyReasons: {
-      pregnancy:
-        "Soske san khamni, akala simptome trubun dikhle sigo katar o doktori vaj i mamiya.",
-      age_65_plus:
-        "Pala 65 bersh thaj maj but, le simptome mangen sigo doktorosko dikhimos. Ma azhuker te dikhes te nakhen korkore.",
-      chronic_condition:
-        "Sebepi che purane nasvalimata vaj tratamenturya, akala simptome trubun dikhle sigo katar o doktori.",
-      multiple_areas:
-        "Phenes simptome ande maj but kotora e truposke ande jekh vrama. Dikh e doktores maj sigo te dikhel len khetane.",
+      pregnancy: "Khamnimos (phen e doktoreske vaj la mamiyake)",
+      age_65_plus: "65 bersh thaj maj but",
+      chronic_condition: "Nasvalimata vaj tratamenturya so si tut akana",
+      multiple_areas: "Simptome ande maj but kotora e truposke ande jekh vrama",
     },
   },
   ru: {
@@ -450,18 +435,29 @@ export const HEALTH_PROFILE_COPY: Record<Lang, HealthProfileCopy> = {
     useInSymptomCheck: "Проверить симптомы с этим профилем",
     summaryRowLabel: "Медицинский контекст",
     pregnantBadge: "Беременность",
+    urgencyReasonsHeading: "Почему это рекомендуется:",
     urgencyReasons: {
-      pregnancy:
-        "Во время беременности эти симптомы должен как можно скорее проверить врач или акушерка.",
-      age_65_plus:
-        "В возрасте 65 лет и старше симптомы требуют своевременного осмотра врача. Не ждите, пока они пройдут сами.",
-      chronic_condition:
-        "С учётом ваших хронических заболеваний или лечения эти симптомы должен как можно скорее проверить врач.",
-      multiple_areas:
-        "Вы отметили симптомы сразу в нескольких частях тела. Обратитесь к врачу раньше, чтобы оценить их вместе.",
+      pregnancy: "Беременность (сообщите врачу или акушерке)",
+      age_65_plus: "Возраст 65 лет и старше",
+      chronic_condition: "Имеющиеся заболевания или лечение",
+      multiple_areas: "Симптомы сразу в нескольких частях тела",
     },
   },
 };
+
+export function formatUrgencyReason(
+  reason: UrgencyReasonKey,
+  lang: Lang,
+  profile?: PersonalHealthProfile | null
+): string {
+  const copy = HEALTH_PROFILE_COPY[lang] ?? HEALTH_PROFILE_COPY.ro;
+  const base = copy.urgencyReasons[reason];
+  if (reason === "chronic_condition" && profile && profile.conditions.length > 0) {
+    const names = profile.conditions.map((cond) => copy.conditions[cond]);
+    return `${base}: ${names.join(", ")}`;
+  }
+  return base;
+}
 
 export function formatHealthProfileSummary(
   profile: PersonalHealthProfile,
